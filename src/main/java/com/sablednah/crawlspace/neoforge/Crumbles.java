@@ -122,6 +122,14 @@ public final class Crumbles {
             long now = c.level.getGameTime();
             if (c.restoreAt >= 0) {
                 if (now >= c.restoreAt) {
+                    // Not into a chunk nobody is in: reading it would load it from disk. It waits until it is back.
+                    boolean loaded = true;
+                    for (BlockPos p : c.blocks) {
+                        loaded &= c.level.isLoaded(p);
+                    }
+                    if (!loaded) {
+                        continue;
+                    }
                     for (BlockPos p : c.blocks) {
                         if (c.level.getBlockState(p).isAir()) {
                             c.level.setBlock(p, c.stages[0], 3);

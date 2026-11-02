@@ -87,7 +87,7 @@ public final class Cubes {
         }
         CrawlState state = CrawlState.of(level);
         BlockPos o = site.origin();
-        for (Trigger t : site.built().blueprint().triggers()) {
+        for (Trigger t : site.built().blueprint().triggers(com.sablednah.crawlspace.build.Trigger.Kind.CUBE)) {
             if (t.kind() != Trigger.Kind.CUBE) {
                 continue;
             }
@@ -267,7 +267,7 @@ public final class Cubes {
                 return;
             }
             BlockPos o = site.origin();
-            for (Trigger t : site.built().blueprint().triggers()) {
+            for (Trigger t : site.built().blueprint().triggers(com.sablednah.crawlspace.build.Trigger.Kind.CUBE)) {
                 if (t.kind() != Trigger.Kind.CUBE || !near(o, t, cube.blockPosition())) {
                     continue;
                 }

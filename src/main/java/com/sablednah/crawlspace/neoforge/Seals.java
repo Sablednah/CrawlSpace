@@ -68,7 +68,7 @@ public final class Seals {
     }
 
     private static boolean hasBoss(Site site, int li) {
-        for (Trigger t : site.built().blueprint().triggers()) {
+        for (Trigger t : site.built().blueprint().triggers(com.sablednah.crawlspace.build.Trigger.Kind.BOSS)) {
             if (t.kind() == Trigger.Kind.BOSS && t.level() == li) {
                 return true;
             }

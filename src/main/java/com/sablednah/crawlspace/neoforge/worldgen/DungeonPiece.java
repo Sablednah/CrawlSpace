@@ -84,7 +84,13 @@ public final class DungeonPiece extends StructurePiece {
     @Override
     public void postProcess(WorldGenLevel level, StructureManager structures, ChunkGenerator generator,
             RandomSource random, BoundingBox box, ChunkPos chunk, BlockPos pivot) {
-        Site.Built built = site.built();
+        Site.Built built;
+        try {
+            built = site.built();
+        } catch (RuntimeException e) {
+            // Logged once by Site when the plan failed; a chunk crash for every chunk of it would end the world.
+            return;
+        }
         Blueprint bp = built.blueprint();
         BlockPos o = site.origin();
         BlockPos.MutableBlockPos pos = new BlockPos.MutableBlockPos();

@@ -140,7 +140,7 @@ public final class ObjectiveRooms {
             return;
         }
         CrawlState state = CrawlState.of(level);
-        for (Trigger t : site.built().blueprint().triggers()) {
+        for (Trigger t : site.built().blueprint().triggers(com.sablednah.crawlspace.build.Trigger.Kind.OBJECTIVE)) {
             if (t.kind() != Trigger.Kind.OBJECTIVE || !inRoom(site, t, player.blockPosition())) {
                 continue;
             }
@@ -487,7 +487,7 @@ public final class ObjectiveRooms {
         if (level.getBlockEntity(pos) instanceof net.minecraft.world.Container) {
             return false;
         }
-        for (Trigger t : site.built().blueprint().triggers()) {
+        for (Trigger t : site.built().blueprint().triggers(com.sablednah.crawlspace.build.Trigger.Kind.OBJECTIVE)) {
             if (t.kind() != Trigger.Kind.OBJECTIVE || !inRoom(site, t, pos)) {
                 continue;
             }
@@ -672,7 +672,7 @@ public final class ObjectiveRooms {
         if (code == 0 || Blueprint.part(code) != Part.OBJ_CORRUPT) {
             return;
         }
-        for (Trigger t : site.built().blueprint().triggers()) {
+        for (Trigger t : site.built().blueprint().triggers(com.sablednah.crawlspace.build.Trigger.Kind.OBJECTIVE)) {
             if (t.kind() != Trigger.Kind.OBJECTIVE || !inRoom(site, t, pos)) {
                 continue;
             }
@@ -836,7 +836,7 @@ public final class ObjectiveRooms {
         if (code == 0 || Blueprint.part(code) != Part.OBJ_CHASM && Blueprint.part(code) != Part.OBJ_LAVA) {
             return false;
         }
-        for (Trigger t : site.built().blueprint().triggers()) {
+        for (Trigger t : site.built().blueprint().triggers(com.sablednah.crawlspace.build.Trigger.Kind.OBJECTIVE)) {
             if (t.kind() != Trigger.Kind.OBJECTIVE || t.targets()[0][0] != Blueprinter.FIRECHASM || t.targets().length < 4
                     || !roomOf(site, t).contains(feet.getX() - o.getX(), feet.getZ() - o.getZ())) {
                 continue;
@@ -865,7 +865,9 @@ public final class ObjectiveRooms {
         BlockPos o = site.origin();
         int x = o.getX();
         int z = o.getZ() - com.sablednah.crawlspace.build.Towers.REACH - 3;
-        int y = level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x, z);
+        // From the chunk itself: Level.getHeight answers the bottom of the world for a chunk that is not loaded,
+        // and the entrance can be over a hundred blocks from a deep objective room. The teleport loads it anyway.
+        int y = level.getChunk(x >> 4, z >> 4).getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x & 15, z & 15) + 1;
         level.sendParticles(ParticleTypes.REVERSE_PORTAL, player.getX(), player.getY() + 1, player.getZ(), 40, 0.3, 0.8, 0.3, 0.1);
         player.teleportTo(level, x + 0.5, y, z + 0.5, java.util.Set.of(), 0f, 0f, false);
         level.playSound(null, player.blockPosition(), SoundEvents.ENDERMAN_TELEPORT, SoundSource.PLAYERS, 1f, 0.8f);

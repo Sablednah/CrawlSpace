@@ -63,7 +63,7 @@ public final class Forbidden {
 
     /** Once a session, within six: the warning, which is the whole point of the thing. */
     static void tick(ServerLevel level, ServerPlayer player, Site site) {
-        for (Trigger t : site.built().blueprint().triggers()) {
+        for (Trigger t : site.built().blueprint().triggers(com.sablednah.crawlspace.build.Trigger.Kind.FORBIDDEN)) {
             if (t.kind() != Trigger.Kind.FORBIDDEN) {
                 continue;
             }
@@ -108,8 +108,16 @@ public final class Forbidden {
         // And the dead rise.
         int refilled = 0;
         BlockPos origin = site.origin();
-        for (Trigger t : site.built().blueprint().triggers()) {
+        for (Trigger t : site.built().blueprint().encounters()) {
             if (!t.kind().isEncounter() || t.kind() == Trigger.Kind.BOSS || t.level() != li || !state.hasFired(origin.offset(t.x(), t.y(), t.z()))) {
+                continue;
+            }
+            BlockPos armed = origin.offset(t.x(), t.y(), t.z());
+            if (!level.isLoaded(armed)) {
+                // Out of the loaded world: armed again rather than woken now, which would load its chunk and
+                // spawn into it. It wakes as an ordinary room when someone comes near.
+                state.unfire(armed);
+                refilled++;
                 continue;
             }
             if (Bestiary.wake(level, site, t) != null) {
