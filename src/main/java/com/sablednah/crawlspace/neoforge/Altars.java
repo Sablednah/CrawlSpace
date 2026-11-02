@@ -48,7 +48,7 @@ public final class Altars {
 
     /** This level's altar, or null. */
     static Trigger altarOf(Site site, int li) {
-        for (Trigger t : site.built().blueprint().triggers()) {
+        for (Trigger t : site.built().blueprint().triggers(com.sablednah.crawlspace.build.Trigger.Kind.ALTAR)) {
             if (t.kind() == Trigger.Kind.ALTAR && t.level() == li) {
                 return t;
             }
@@ -57,7 +57,7 @@ public final class Altars {
     }
 
     private static Trigger bossOf(Site site, int li) {
-        for (Trigger t : site.built().blueprint().triggers()) {
+        for (Trigger t : site.built().blueprint().triggers(com.sablednah.crawlspace.build.Trigger.Kind.BOSS)) {
             if (t.kind() == Trigger.Kind.BOSS && t.level() == li) {
                 return t;
             }
@@ -208,7 +208,7 @@ public final class Altars {
         // Found by its altar, not by Arrivals.levelAt: the arena's pit is below the band that counts as the level,
         // and a boss dying on its floor was taken for one on no level at all (the first rig run dropped nothing).
         int li = -1;
-        for (Trigger t : site.built().blueprint().triggers()) {
+        for (Trigger t : site.built().blueprint().triggers(com.sablednah.crawlspace.build.Trigger.Kind.ALTAR)) {
             if (t.kind() == Trigger.Kind.ALTAR && site.origin().offset(t.x(), t.y(), t.z()).closerThan(mob.blockPosition(), 48)) {
                 li = t.level();
             }

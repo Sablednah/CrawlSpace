@@ -41,12 +41,20 @@ public final class Restamp {
     private static final ResourceKey<Structure> DUNGEON = ResourceKey.create(Registries.STRUCTURE,
             new ResourceLocation(CrawlSpace.MODID, "dungeon"));
 
-    private record Pending(ResourceKey<Level> dimension, ChunkPos chunk) {
+    /** @param tries how many ticks it has waited for its dungeon's plan */
+    private record Pending(ResourceKey<Level> dimension, ChunkPos chunk, int tries) {
     }
 
     private static final Deque<Pending> QUEUE = new ArrayDeque<>();
-    /** Chunks put right per tick: each is a few tens of thousands of block reads. */
-    private static final int PER_TICK = 4;
+    /**
+     * Server time spent putting chunks right per tick. Each chunk is a few
+     * tens of thousands of block reads; a count of chunks (it was four) cost
+     * whatever four happened to cost, and on a busy server that was too much.
+     * At least one chunk always goes, so the queue cannot stall.
+     */
+    private static final long BUDGET_NANOS = 3_000_000L;
+    /** Ticks a chunk waits for its dungeon to be planned before it is given up on (about a minute). */
+    private static final int MAX_TRIES = 1200;
 
     private Restamp() {
     }
@@ -54,23 +62,38 @@ public final class Restamp {
     public static void onLoad(ChunkEvent.Load e) {
         if (e.isNewChunk() && e.getLevel() instanceof ServerLevel level) {
             synchronized (QUEUE) {
-                QUEUE.add(new Pending(level.dimension(), e.getChunk().getPos()));
+                QUEUE.add(new Pending(level.dimension(), e.getChunk().getPos(), 0));
             }
         }
     }
 
     public static void tick(net.minecraft.server.MinecraftServer server) {
-        for (int n = 0; n < PER_TICK; n++) {
+        long until = System.nanoTime() + BUDGET_NANOS;
+        java.util.List<Pending> later = null;
+        int size;
+        synchronized (QUEUE) {
+            size = QUEUE.size();
+        }
+        // Each entry is looked at no more than once a tick, so a chunk put back to wait is not polled again at once.
+        for (int n = 0; n < size && (n == 0 || System.nanoTime() < until); n++) {
             Pending p;
             synchronized (QUEUE) {
                 p = QUEUE.poll();
             }
             if (p == null) {
-                return;
+                break;
             }
             ServerLevel level = server.getLevel(p.dimension());
-            if (level != null && level.hasChunk(p.chunk().x, p.chunk().z)) {
-                stamp(level, p.chunk());
+            if (level != null && level.hasChunk(p.chunk().x, p.chunk().z) && !stamp(level, p.chunk()) && p.tries() < MAX_TRIES) {
+                if (later == null) {
+                    later = new java.util.ArrayList<>();
+                }
+                later.add(new Pending(p.dimension(), p.chunk(), p.tries() + 1));
+            }
+        }
+        if (later != null) {
+            synchronized (QUEUE) {
+                QUEUE.addAll(later);
             }
         }
     }
@@ -81,23 +104,29 @@ public final class Restamp {
         }
     }
 
-    private static void stamp(ServerLevel level, ChunkPos chunk) {
+    /** Puts a chunk right; false if a dungeon in it has no plan built yet, so the chunk should wait. */
+    private static boolean stamp(ServerLevel level, ChunkPos chunk) {
         Structure structure = level.registryAccess().registryOrThrow(Registries.STRUCTURE).get(DUNGEON);
         if (structure == null) {
-            return;
+            return true;
         }
         for (StructureStart start : level.structureManager().startsForStructure(chunk, s -> s == structure)) {
             for (StructurePiece piece : start.getPieces()) {
                 if (piece instanceof DungeonPiece d && d.site().planner() == Site.PLANNER_VERSION) {
-                    stamp(level, chunk, d);
+                    // Never planned on the server thread: a dungeon not in memory is planned elsewhere, and waited for.
+                    Site.Built built = d.site().ready();
+                    if (built == null) {
+                        return d.site().failed(); // a plan that failed is done with, not waited for
+                    }
+                    stamp(level, chunk, d, built);
                 }
             }
         }
+        return true;
     }
 
-    private static void stamp(ServerLevel level, ChunkPos chunk, DungeonPiece piece) {
+    private static void stamp(ServerLevel level, ChunkPos chunk, DungeonPiece piece, Site.Built built) {
         Site site = piece.site();
-        Site.Built built = site.built();
         Blueprint bp = built.blueprint();
         BlockPos o = site.origin();
         var box = piece.getBoundingBox();

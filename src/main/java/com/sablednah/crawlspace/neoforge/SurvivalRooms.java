@@ -193,6 +193,10 @@ public final class SurvivalRooms {
             f.bar.setProgress(Math.max(0f, 1f - elapsed / (float) SECONDS));
             f.bar.setName(Component.literal("Hold out! " + Math.max(0, SECONDS - elapsed) + " s").withStyle(ChatFormatting.RED));
             if (elapsed >= SECONDS) {
+                // Everyone may have left; the doors open when the room is next loaded, not by loading it now.
+                if (!f.level.isLoaded(f.site.origin().offset(f.trigger.x(), f.trigger.y(), f.trigger.z()))) {
+                    continue;
+                }
                 FIGHTS.remove(f);
                 finish(f, in);
                 continue;
@@ -253,7 +257,7 @@ public final class SurvivalRooms {
      */
     static void mend(ServerLevel level, ServerPlayer player, Site site) {
         CrawlState state = CrawlState.of(level);
-        for (Trigger t : site.built().blueprint().triggers()) {
+        for (Trigger t : site.built().blueprint().triggers(com.sablednah.crawlspace.build.Trigger.Kind.SURVIVAL)) {
             if (t.kind() != Trigger.Kind.SURVIVAL) {
                 continue;
             }

@@ -217,7 +217,7 @@ public final class Triggers {
     /** Whether {@code pos} is either half of a one-way door. */
     private static boolean onewayDoor(Site site, BlockPos pos) {
         BlockPos o = site.origin();
-        for (Trigger t : site.built().blueprint().triggers()) {
+        for (Trigger t : site.built().blueprint().triggers(com.sablednah.crawlspace.build.Trigger.Kind.ONEWAY)) {
             if (t.kind() == Trigger.Kind.ONEWAY) {
                 BlockPos lower = o.offset(t.targets()[0][0], t.targets()[0][1], t.targets()[0][2]);
                 if (lower.equals(pos) || lower.above().equals(pos)) {
@@ -231,7 +231,7 @@ public final class Triggers {
     /** Whether {@code pos} is one of the bars of a portcullis that drops behind you. */
     private static boolean droppedAt(Site site, BlockPos pos) {
         BlockPos o = site.origin();
-        for (Trigger t : site.built().blueprint().triggers()) {
+        for (Trigger t : site.built().blueprint().triggers(com.sablednah.crawlspace.build.Trigger.Kind.PORTCULLIS_TRAP)) {
             if (t.kind() == Trigger.Kind.PORTCULLIS_TRAP) {
                 for (int[] b : t.targets()) {
                     if (o.offset(b[0], b[1], b[2]).equals(pos)) {
@@ -441,7 +441,7 @@ public final class Triggers {
         level.playSound(null, at, SoundEvents.BELL_RESONATE, SoundSource.BLOCKS, 2f, 1f);
         CrawlState state = CrawlState.of(level);
         int woke = 0;
-        for (Trigger e : site.built().blueprint().triggers()) {
+        for (Trigger e : site.built().blueprint().encounters()) {
             BlockPos p = o.offset(e.x(), e.y(), e.z());
             if (!e.kind().isEncounter() || e.level() != t.level() || state.hasFired(p) || p.distSqr(at) > 24 * 24
                     || Altars.sleeps(site, e)) {
@@ -554,7 +554,10 @@ public final class Triggers {
         Here here = HERE.get(player.getUUID());
         long now = level.getGameTime();
         if (here == null || now >= here.until() || (here.site() != null && !here.site().contains(feet))) {
-            here = new Here(Dungeons.at(level, feet).orElse(null), now + RECHECK);
+            Site found = Dungeons.any(level, feet).orElse(null);
+            // A dungeon whose plan is still being built (on a planner thread) is not here yet: look again soon.
+            boolean ready = found == null || found.ready() != null;
+            here = new Here(ready ? found : null, now + (ready ? RECHECK : 10));
             HERE.put(player.getUUID(), here);
         }
         Protection.tick(level, player, here.site(), feet);
@@ -657,7 +660,7 @@ public final class Triggers {
         }
         CrawlState state = CrawlState.of(level);
         BlockPos o = site.origin();
-        for (Trigger t : site.built().blueprint().triggers()) {
+        for (Trigger t : site.built().blueprint().encounters()) {
             if (!t.kind().isEncounter() || Altars.sleeps(site, t)) {
                 continue;
             }
@@ -889,7 +892,7 @@ public final class Triggers {
     private static Trigger nearestPuzzle(Site site, int x, int y, int z) {
         Trigger best = null;
         int bestD = 20 * 20;
-        for (Trigger t : site.built().blueprint().triggers()) {
+        for (Trigger t : site.built().blueprint().triggers(com.sablednah.crawlspace.build.Trigger.Kind.PUZZLE)) {
             if (t.kind() != Trigger.Kind.PUZZLE || Math.abs(t.y() - y) > 3) {
                 continue;
             }

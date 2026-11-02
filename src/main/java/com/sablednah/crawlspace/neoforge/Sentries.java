@@ -154,7 +154,7 @@ public final class Sentries {
         BlockPos o = w.site.origin();
         List<BlockPos> asleep = new ArrayList<>();
         List<Trigger> rooms = new ArrayList<>();
-        for (Trigger t : w.site.built().blueprint().triggers()) {
+        for (Trigger t : w.site.built().blueprint().encounters()) {
             BlockPos p = o.offset(t.x(), t.y(), t.z());
             if (t.kind().isEncounter() && t.level() == w.li && !state.hasFired(p) && !Altars.sleeps(w.site, t)) {
                 asleep.add(p);

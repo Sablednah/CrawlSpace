@@ -599,9 +599,13 @@ public final class Palettes {
                     .setValue(net.minecraft.world.level.block.LeverBlock.FACE, net.minecraft.world.level.block.state.properties.AttachFace.FLOOR)
                     .setValue(net.minecraft.world.level.block.LeverBlock.FACING, dir);
             case DRIPLEAF -> Blocks.BIG_DRIPLEAF.defaultBlockState().setValue(net.minecraft.world.level.block.BigDripleafBlock.FACING, dir);
-            default -> b.apply(part.name().toLowerCase(java.util.Locale.ROOT));
+            default -> b.apply(ROLE[part.ordinal()]);
         };
     }
+
+    /** Each part's role name, lower case; this runs for every block placed, and toLowerCase allocated each time. */
+    private static final String[] ROLE = java.util.Arrays.stream(Part.values())
+            .map(p -> p.name().toLowerCase(java.util.Locale.ROOT)).toArray(String[]::new);
 
     /** A trap's plate or wire as it looks once it can be seen. */
     static BlockState trapBlock(String theme, boolean wire) {
