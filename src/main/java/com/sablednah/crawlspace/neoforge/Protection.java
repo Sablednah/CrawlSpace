@@ -299,7 +299,7 @@ public final class Protection {
         e.getAffectedBlocks().removeIf(pos -> {
             // A chunk's dungeon is remembered, so a blast asks once per chunk rather than once per block. A chunk
             // with none is asked again per block (the answer depends on height), but only once per block.
-            long chunk = net.minecraft.world.level.ChunkPos.asLong(pos.getX() >> 4, pos.getZ() >> 4);
+            long chunk = ((long) (pos.getX() >> 4) << 32) ^ ((pos.getZ() >> 4) & 0xffffffffL); // as 26.x writes it: no ChunkPos API
             Site site = sites.get(chunk);
             if (site == null || !site.contains(pos)) {
                 site = Dungeons.at(level, pos).orElse(null);
