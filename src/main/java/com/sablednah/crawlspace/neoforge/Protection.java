@@ -297,10 +297,15 @@ public final class Protection {
         }
         Map<Long, Site> sites = new HashMap<>();
         e.getAffectedBlocks().removeIf(pos -> {
-            Site site = sites.computeIfAbsent(((long) (pos.getX() >> 4) << 32) ^ ((pos.getZ() >> 4) & 0xffffffffL),
-                    k -> Dungeons.at(level, pos).orElse(null));
+            // A chunk's dungeon is remembered, so a blast asks once per chunk rather than once per block. A chunk
+            // with none is asked again per block (the answer depends on height), but only once per block.
+            long chunk = ((long) (pos.getX() >> 4) << 32) ^ ((pos.getZ() >> 4) & 0xffffffffL); // as 26.x writes it: no ChunkPos API
+            Site site = sites.get(chunk);
             if (site == null || !site.contains(pos)) {
                 site = Dungeons.at(level, pos).orElse(null);
+                if (site != null) {
+                    sites.put(chunk, site);
+                }
             }
             return site != null && isProtected(level, site, pos);
         });
@@ -351,8 +356,9 @@ public final class Protection {
                 continue;
             }
             Part part = Blueprint.part(code);
-            if (!part.shell() || part.mayBeMissing() || !level.getBlockState(p).isAir()
-                    || part == Part.SECRET_WALL && state.hasFired(p) || !level.isLoaded(p)) {
+            // isLoaded first: getBlockState on an unloaded chunk loads it.
+            if (!part.shell() || part.mayBeMissing() || !level.isLoaded(p) || !level.getBlockState(p).isAir()
+                    || part == Part.SECRET_WALL && state.hasFired(p)) {
                 continue;
             }
             BlockState want = site.state(site.built(), code, p);

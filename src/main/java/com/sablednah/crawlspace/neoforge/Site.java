@@ -1,7 +1,10 @@
 package com.sablednah.crawlspace.neoforge;
 
-import java.util.LinkedHashMap;
 import java.util.Map;
+import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
 import java.util.function.IntBinaryOperator;
 
 import com.sablednah.crawlspace.build.Blueprint;
@@ -81,12 +84,54 @@ public record Site(long seed, int levels, int top, String style, BlockPos origin
         return Math.abs(x) <= TOWER_REACH && Math.abs(z) <= TOWER_REACH;
     }
 
-    private static final Map<String, Built> CACHE = new LinkedHashMap<>(8, 0.75f, true) {
-        @Override
-        protected boolean removeEldestEntry(Map.Entry<String, Built> eldest) {
-            return size() > 6;
-        }
-    };
+    /**
+     * Plans and blueprints, built once and shared by every thread that asks.
+     *
+     * <p><b>No lock is held while anything is built.</b> This used to be a
+     * synchronized LRU of six, and both the server thread and every worldgen
+     * thread took that one lock for the whole of a plan and blueprint (a few
+     * hundred ms each, and 43 s once under load). So the server waited on a
+     * worldgen thread building some other dungeon, and after a restart the
+     * first tick that touched a dungeon replanned it in full. Each dungeon now
+     * has its own future: the first asker builds it and later askers wait on
+     * that one future, never on each other's. The server thread asks through
+     * {@link #ready()}, which never builds and never waits.</p>
+     *
+     * <p>Keyed by the site itself (a record, so equal fields are equal keys):
+     * this is asked many times a tick, and a string key cost an allocation
+     * each time.</p>
+     *
+     * <p>A slot is dropped only once it is finished and has not been asked for
+     * in {@link #IDLE_NANOS}: a dungeon with a player in it is asked for every
+     * tick, so it is never planned again while anyone is there.</p>
+     */
+    private static final ConcurrentHashMap<Site, Slot> CACHE = new ConcurrentHashMap<>();
+    /** Slots kept however long they sit unused: about 7.6 MB each for a six-level dungeon. */
+    private static final int KEEP = 8;
+    /**
+     * Never more finished slots than this, used lately or not. A pregenerator
+     * on C2ME starts a dungeon or two a second, each "in use" while its chunks
+     * generate, and the idle rule alone would hold a minute of them: half a
+     * gigabyte. Dropping a slot in use costs only a replan on a worker; the
+     * server thread never waits for one.
+     */
+    private static final int HARD_CAP = 24;
+    private static final long IDLE_NANOS = 60_000_000_000L;
+
+    private static final class Slot {
+        final CompletableFuture<Built> future = new CompletableFuture<>();
+        /** Claimed by whichever thread builds it: a planner thread, or a thread that needs it sooner. */
+        final java.util.concurrent.atomic.AtomicBoolean started = new java.util.concurrent.atomic.AtomicBoolean();
+        volatile long used = System.nanoTime();
+    }
+
+    /** Builds a dungeon the server thread asked about, off the server thread. */
+    private static final ExecutorService PLANNERS = Executors.newFixedThreadPool(2, r -> {
+        Thread t = new Thread(r, "CrawlSpace planner");
+        t.setDaemon(true);
+        t.setPriority(Thread.NORM_PRIORITY - 1);
+        return t;
+    });
 
     /**
      * The deepest site that fits: as many levels as wanted, fewer if the
@@ -106,14 +151,31 @@ public record Site(long seed, int levels, int top, String style, BlockPos origin
             int worldMinY, String style, String type, java.util.List<com.sablednah.crawlspace.plan.Theme> byDepth) {
         String themes = DungeonTypes.snapshot(byDepth);
         for (int n = wanted; n >= minLevels; n--) {
+            // The levels cannot be shallower than this whatever the ground does, so a count that fails it would
+            // be planned only to be thrown away (a plan is a few hundred ms). Same answer, fewer plans.
+            if (origin.getY() - DungeonPlan.MIN_TOP - (n - 1) * Planner.LEVEL_SPACING - Blueprinter.BELOW < worldMinY + 6) {
+                continue;
+            }
             DungeonPlan plan = Planner.plan(seed, n, byDepth);
             int top = Blueprinter.requiredTop(plan, surface);
             // The lowest block is level n-1's floor block, 3 under its lowest floor; keep it clear of the bedrock layers.
             int lowest = origin.getY() - top - (n - 1) * plan.levelSpacing() - Blueprinter.BELOW;
             if (lowest >= worldMinY + 6) {
                 Site site = new Site(seed, n, top, style, origin, PLANNER_VERSION, type, themes);
-                synchronized (CACHE) {
-                    CACHE.putIfAbsent(site.key(), new Built(plan.withTop(top), Blueprinter.blueprint(plan.withTop(top), style).compact()));
+                // The plan is in hand, so keep it: the pieces need the blueprint next. Built only if nobody has it.
+                Slot slot = new Slot();
+                slot.started.set(true);
+                Slot had = CACHE.putIfAbsent(site, slot);
+                if (had == null) {
+                    site.build(slot, plan.withTop(top));
+                    trim();
+                } else {
+                    slot = had;
+                }
+                // A plan whose blueprint could not be built is no dungeon: say so here, where the caller expects
+                // a null, rather than let the piece's constructor rethrow it and crash the chunk.
+                if (slot.future.isDone() && slot.future.isCompletedExceptionally()) {
+                    return null;
                 }
                 return site;
             }
@@ -121,19 +183,112 @@ public record Site(long seed, int levels, int top, String style, BlockPos origin
         return null;
     }
 
-    private String key() {
-        return seed + "/" + levels + "/" + top + "/" + style + "/" + (themes == null ? "" : themes.hashCode() + "/" + themes.length());
+    /**
+     * This dungeon's plan and blueprint, built on this thread if nobody has
+     * started it, or waited for if another thread has. For worldgen and
+     * operator commands; <b>the server thread's per-tick paths use
+     * {@link #ready()}</b>, so a dungeon nobody has planned yet never stalls a
+     * tick.
+     */
+    public Built built() {
+        Site key = this;
+        Slot slot = CACHE.get(key);
+        if (slot == null) {
+            Slot mine = new Slot();
+            slot = CACHE.putIfAbsent(key, mine);
+            if (slot == null) {
+                slot = mine;
+            }
+        }
+        slot.used = System.nanoTime();
+        // Nobody has started it (or it is only queued for a planner thread): build it here rather than wait in line.
+        if (slot.started.compareAndSet(false, true)) {
+            build(slot, null);
+            trim();
+        }
+        try {
+            return slot.future.join();
+        } catch (java.util.concurrent.CompletionException e) {
+            // Planning is deterministic, so a failure is kept (and logged once) rather than retried every tick.
+            throw e.getCause() instanceof RuntimeException r ? r : e;
+        }
     }
 
-    public Built built() {
-        synchronized (CACHE) {
-            Built b = CACHE.get(key());
-            if (b == null) {
-                DungeonPlan plan = Planner.plan(seed, levels, DungeonTypes.restore(themes)).withTop(top);
-                b = new Built(plan, Blueprinter.blueprint(plan, style).compact());
-                CACHE.put(key(), b);
+    /**
+     * This dungeon's plan and blueprint if they are built, or null while they
+     * are not, in which case building starts on a planner thread. Never
+     * blocks, so it is the one the server thread asks per tick: a dungeon
+     * that is not ready is left alone that tick (no protection, triggers or
+     * restamping) and is ready a moment later.
+     */
+    public Built ready() {
+        Site key = this;
+        Slot slot = CACHE.get(key);
+        if (slot == null) {
+            Slot mine = new Slot();
+            slot = CACHE.putIfAbsent(key, mine);
+            if (slot == null) {
+                PLANNERS.execute(() -> {
+                    if (mine.started.compareAndSet(false, true)) {
+                        build(mine, null);
+                        trim();
+                    }
+                });
+                return null;
             }
-            return b;
+        }
+        slot.used = System.nanoTime();
+        if (!slot.future.isDone()) {
+            return null;
+        }
+        return slot.future.isCompletedExceptionally() ? null : slot.future.join();
+    }
+
+    /** Whether this dungeon's plan was tried and could not be built (it never will be: planning is deterministic). */
+    public boolean failed() {
+        Slot slot = CACHE.get(this);
+        return slot != null && slot.future.isCompletedExceptionally();
+    }
+
+    /** Fills a slot: from {@code plan} when one is in hand, else planned from the seed. Never throws. */
+    private void build(Slot slot, DungeonPlan plan) {
+        try {
+            DungeonPlan p = plan != null ? plan : Planner.plan(seed, levels, DungeonTypes.restore(themes)).withTop(top);
+            slot.future.complete(new Built(p, Blueprinter.blueprint(p, style).compact()));
+        } catch (Throwable t) {
+            com.sablednah.crawlspace.CrawlSpace.LOGGER.warn("CrawlSpace could not plan the dungeon at {}: {}", origin, t.toString());
+            slot.future.completeExceptionally(t);
+        }
+    }
+
+    /** Drops finished slots nobody has asked for lately, oldest first, down to {@link #KEEP}. */
+    private static void trim() {
+        if (CACHE.size() <= KEEP) {
+            return;
+        }
+        long now = System.nanoTime();
+        java.util.List<Map.Entry<Site, Slot>> idle = new java.util.ArrayList<>();
+        for (Map.Entry<Site, Slot> e : CACHE.entrySet()) {
+            Slot s = e.getValue();
+            if (s.future.isDone() && now - s.used > IDLE_NANOS) {
+                idle.add(e);
+            }
+        }
+        idle.sort(java.util.Comparator.comparingLong(e -> e.getValue().used));
+        for (int i = 0; i < idle.size() && CACHE.size() > KEEP; i++) {
+            CACHE.remove(idle.get(i).getKey(), idle.get(i).getValue());
+        }
+        if (CACHE.size() > HARD_CAP) {
+            java.util.List<Map.Entry<Site, Slot>> done = new java.util.ArrayList<>();
+            for (Map.Entry<Site, Slot> e : CACHE.entrySet()) {
+                if (e.getValue().future.isDone()) {
+                    done.add(e);
+                }
+            }
+            done.sort(java.util.Comparator.comparingLong(e -> e.getValue().used));
+            for (int i = 0; i < done.size() && CACHE.size() > HARD_CAP; i++) {
+                CACHE.remove(done.get(i).getKey(), done.get(i).getValue());
+            }
         }
     }
 

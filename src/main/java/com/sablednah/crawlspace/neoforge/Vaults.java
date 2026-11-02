@@ -55,7 +55,7 @@ public final class Vaults {
     static void tick(ServerLevel level, ServerPlayer player, Site site) {
         CrawlState state = CrawlState.of(level);
         BlockPos o = site.origin();
-        for (Trigger t : site.built().blueprint().triggers()) {
+        for (Trigger t : site.built().blueprint().triggers(com.sablednah.crawlspace.build.Trigger.Kind.VAULT)) {
             if (t.kind() != Trigger.Kind.VAULT || t.targets()[0][0] != t.x() || t.targets()[0][2] != t.z()) {
                 continue; // one fill per vault: its first pedestal's
             }

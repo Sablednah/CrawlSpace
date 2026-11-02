@@ -541,6 +541,10 @@ public final class Bestiary {
             if (r.role == com.sablednah.crawlspace.plan.Role.PUZZLE || r.role == com.sablednah.crawlspace.plan.Role.SECRET) {
                 continue;
             }
+            // Only rooms whose chunk is loaded: the search below reads blocks, which would load the far side.
+            if (!level.isLoaded(new BlockPos(o.getX() + r.centerX(), o.getY(), o.getZ() + r.centerZ()))) {
+                continue;
+            }
             double d = player.distanceToSqr(o.getX() + r.centerX() + 0.5, player.getY(), o.getZ() + r.centerZ() + 0.5);
             if (d > best) {
                 best = d;
@@ -562,7 +566,7 @@ public final class Bestiary {
                             && lp.region(x, z) == far.id) {
                         int y = o.getY() + com.sablednah.crawlspace.build.Blueprinter.floorY(site.built().plan(), li) + lp.height(x, z);
                         BlockPos c = new BlockPos(o.getX() + x, y, o.getZ() + z);
-                        if (level.getBlockState(c).isAir() && level.getBlockState(c.above()).isAir() && !level.getBlockState(c.below()).isAir()) {
+                        if (level.isLoaded(c) && level.getBlockState(c).isAir() && level.getBlockState(c.above()).isAir() && !level.getBlockState(c.below()).isAir()) {
                             pos = c;
                         }
                     }

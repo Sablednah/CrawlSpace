@@ -27,6 +27,13 @@ public final class Builds {
 
     /** Blocks per tick; WadCraft measured this as keeping a dedicated server near 20 TPS. */
     static final int BLOCKS_PER_TICK = 20_000;
+    /**
+     * ...on an idle server. The count alone cost whatever 20,000 blocks
+     * happened to cost, which on a busy one (or one loading the chunks being
+     * built in) is far more than a tick has. So a slice also stops after this
+     * much time.
+     */
+    static final long NANOS_PER_TICK = 15_000_000L;
     /** Beyond this many blocks, undo is dropped rather than eating the heap. */
     private static final int UNDO_LIMIT = 8_000_000;
     private static final int FLAGS = Block.UPDATE_CLIENTS | Block.UPDATE_KNOWN_SHAPE;
@@ -43,8 +50,8 @@ public final class Builds {
     }
 
     interface Job {
-        /** Do up to {@code budget} blocks; true when finished. */
-        boolean tick(int budget);
+        /** Do up to {@code budget} blocks, stopping at {@code deadline} (System.nanoTime); true when finished. */
+        boolean tick(int budget, long deadline);
 
         void cancel(String why);
     }
@@ -58,7 +65,7 @@ public final class Builds {
 
     public static void tick() {
         Job job = QUEUE.peek();
-        if (job != null && job.tick(BLOCKS_PER_TICK)) {
+        if (job != null && job.tick(BLOCKS_PER_TICK, System.nanoTime() + NANOS_PER_TICK)) {
             QUEUE.poll();
         }
     }
@@ -139,7 +146,7 @@ public final class Builds {
         }
 
         @Override
-        public boolean tick(int budget) {
+        public boolean tick(int budget, long deadline) {
             ServerLevel level = placed.level();
             BlockPos origin = placed.origin();
             BlockPos.MutableBlockPos pos = new BlockPos.MutableBlockPos();
@@ -156,6 +163,9 @@ public final class Builds {
                         continue;
                     }
                     budget--;
+                    if ((budget & 255) == 0 && System.nanoTime() > deadline) {
+                        budget = 0; // finish this block, then stop: y has moved on, so the column resumes here
+                    }
                     pos.set(origin.getX() + x, origin.getY() + by, origin.getZ() + z);
                     if (level.isOutsideBuildHeight(pos.getY())) {
                         continue;
@@ -229,9 +239,9 @@ public final class Builds {
         }
 
         @Override
-        public boolean tick(int budget) {
+        public boolean tick(int budget, long deadline) {
             BlockPos.MutableBlockPos pos = new BlockPos.MutableBlockPos();
-            while (budget-- > 0 && next >= 0) {
+            while (budget-- > 0 && next >= 0 && ((budget & 255) != 0 || System.nanoTime() < deadline)) {
                 pos.set(positions.getLong(next));
                 level.setBlock(pos, states.get(next), FLAGS);
                 next--;

@@ -67,8 +67,11 @@ public final class Blueprint {
         return ((level + 1) << 10) | (part.ordinal() << 2) | (facing & 3);
     }
 
+    /** Part.values() copies the array on every call, and this is asked once per block when anything walks a dungeon. */
+    private static final Part[] PARTS = Part.values();
+
     public static Part part(int code) {
-        return Part.values()[(code >> 2) & 0xff];
+        return PARTS[(code >> 2) & 0xff];
     }
 
     public static int facing(int code) {
@@ -145,11 +148,44 @@ public final class Blueprint {
 
     public void addTrigger(Trigger t) {
         triggers.put(Trigger.key(t.x(), t.y(), t.z()), t);
+        byKind = null;
     }
 
     /** Removes the trigger at a blueprint position, if any: a room rebuilt as something else loses its old ones. */
     public void removeTrigger(int x, int y, int z) {
         triggers.remove(Trigger.key(x, y, z));
+        byKind = null;
+    }
+
+    /** The triggers by kind, built on first use once the blueprint is done; dropped if a trigger changes. */
+    private volatile java.util.Map<Trigger.Kind, java.util.List<Trigger>> byKind;
+
+    /**
+     * The triggers of one kind. The server looks for one kind at a time,
+     * several times a second per player in a dungeon, and scanning every
+     * trigger for it each time was most of that cost.
+     */
+    public java.util.List<Trigger> triggers(Trigger.Kind kind) {
+        java.util.Map<Trigger.Kind, java.util.List<Trigger>> index = byKind;
+        if (index == null) {
+            index = new java.util.EnumMap<>(Trigger.Kind.class);
+            for (Trigger t : triggers.values()) {
+                index.computeIfAbsent(t.kind(), k -> new java.util.ArrayList<>()).add(t);
+            }
+            byKind = index;
+        }
+        return index.getOrDefault(kind, java.util.List.of());
+    }
+
+    /** The triggers that wake monsters (Kind.isEncounter), from the same index. */
+    public java.util.List<Trigger> encounters() {
+        java.util.List<Trigger> out = new java.util.ArrayList<>();
+        for (Trigger.Kind k : Trigger.Kind.values()) {
+            if (k.isEncounter()) {
+                out.addAll(triggers(k));
+            }
+        }
+        return out;
     }
 
     /** The trigger at a blueprint position, or null. */
