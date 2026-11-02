@@ -256,6 +256,11 @@ public final class Clock {
                 }
                 int y = o.getY() + com.sablednah.crawlspace.build.Blueprinter.floorY(site.built().plan(), li) + lp.height(x, z);
                 BlockPos c = new BlockPos(o.getX() + x, y, o.getZ() + z);
+                // A room nobody has loaded is out of sight, but reading it would load (or generate) its chunk,
+                // and a band spawned there would wait in an unloaded chunk anyway.
+                if (!level.isLoaded(c)) {
+                    break;
+                }
                 if (!level.getBlockState(c).isAir() || !level.getBlockState(c.above()).isAir() || level.getBlockState(c.below()).isAir()) {
                     continue;
                 }

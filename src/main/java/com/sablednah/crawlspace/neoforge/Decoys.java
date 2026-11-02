@@ -49,7 +49,7 @@ public final class Decoys {
         BlockPos real = null;
         if (site != null) {
             int li = Arrivals.levelAt(site, mob.blockPosition());
-            for (Trigger t : site.built().blueprint().triggers()) {
+            for (Trigger t : site.built().blueprint().triggers(com.sablednah.crawlspace.build.Trigger.Kind.BOSS)) {
                 if (t.kind() == Trigger.Kind.BOSS && t.level() == li) {
                     real = site.origin().offset(t.x(), t.y(), t.z());
                 }
