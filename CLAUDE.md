@@ -173,7 +173,7 @@ than `minLevels` fit gets no pieces, so nothing is placed there. Each chunk's
 
 - **A `Site` (seed, levels, top, style, origin) is saved in the piece, not the
   plan.** A saved plan would be hundreds of KB in one chunk. The plan and
-  blueprint are regenerated from the seed and cached (six at most), so
+  blueprint are regenerated from the seed and cached (see "The plan cache"), so
   **`Site.PLANNER_VERSION` must be bumped by any change that would alter an
   existing seed's dungeon.** A mismatch is logged, because parts of a dungeon
   not yet generated would no longer match the parts that were.
@@ -205,6 +205,45 @@ than `minLevels` fit gets no pieces, so nothing is placed there. Each chunk's
   or deep lowland.
 - **Planning runs on worldgen threads.** The planner is pure and allocates its
   own state. Its only statics are diagnostics, and those are concurrent.
+
+### The plan cache never blocks the server (2026-11-02)
+
+ZARP measured "Can't keep up" stalls of up to 55 s, and its audit found this:
+`Site`'s cache was a synchronized LRU of six, and **the plan and blueprint
+were built inside the lock** (about 140 ms + 150 ms each on an idle desktop;
+43 s once under load on Vivo). The server thread took that lock many times a
+tick (protection, triggers, restamping), so it waited whenever a worldgen
+thread was building any dungeon, and after a restart, or once a seventh
+dungeon was touched, it replanned a whole dungeon itself.
+
+- **One `CompletableFuture` per dungeon** in a `ConcurrentHashMap` keyed by
+  the `Site` record. The first asker builds; later askers wait on that future
+  only. No lock is held while anything is built.
+- **`Site.ready()` is the server thread's door**: it returns the plan or null,
+  never blocks, and starts a build on a "CrawlSpace planner" thread if none is
+  running. `Dungeons.at` answers only for ready dungeons, so everything that
+  goes through it (protection, triggers, events) leaves an unplanned dungeon
+  alone for the moment it takes. `Dungeons.any` ignores readiness, for
+  operator commands. `Site.built()` blocks, for worldgen and commands.
+- **Eviction never takes a dungeon in use:** finished slots unused for 60 s
+  go, oldest first, down to eight. About 7.6 MB each for six levels.
+- A failed plan is kept (it is deterministic) rather than retried every tick.
+- `Restamp` waits for a dungeon to be ready (up to about a minute) and spends
+  3 ms a tick, not four chunks. `Builds` stops a slice after 15 ms.
+- `/crawlspace build` reads the ground from loaded chunks only (the generator's
+  estimate elsewhere) and plans on a worker; it used to load up to 15x15 chunks.
+- `Site.fit` skips level counts that cannot fit whatever the ground does, so
+  fewer plans are thrown away. Same answers.
+- **What `/locate` costs: one fit, with the server waiting.** Vanilla's
+  presence check (`StructureCheck.canCreateStructure`) only asks whether
+  `findGenerationPoint` returns a stub, and the fit is in the stub's piece
+  generator, so most candidates cost a biome lookup. But a candidate in a chunk
+  never generated comes back `CHUNK_LOAD_NEEDED`, and `getStructureGeneratingAt`
+  then generates that chunk to `STRUCTURE_STARTS` on a worldgen thread while the
+  server thread waits: one plan, up to five if levels are dropped, and the
+  blueprint (`DungeonPiece`'s box needs `buriedTop`). Read in the 21.11.42
+  sources. Not changed: a conservative box would make `Dungeons.at` claim the
+  ground above every dungeon.
 
 ## Hints (Sable, 2026-10-06)
 

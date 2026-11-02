@@ -58,7 +58,7 @@ public final class IceBoards {
             return;
         }
         BlockPos o = site.origin();
-        for (Trigger t : site.built().blueprint().triggers()) {
+        for (Trigger t : site.built().blueprint().triggers(com.sablednah.crawlspace.build.Trigger.Kind.ICE_BOARD)) {
             if (t.kind() != Trigger.Kind.ICE_BOARD) {
                 continue;
             }
@@ -166,7 +166,7 @@ public final class IceBoards {
                 m -> m.isAlive() && m.getTags().contains(Bestiary.KIN)).size() >= 3) {
             return;
         }
-        for (Trigger t : site.built().blueprint().triggers()) {
+        for (Trigger t : site.built().blueprint().triggers(com.sablednah.crawlspace.build.Trigger.Kind.ICE_BOARD)) {
             if (t.kind() == Trigger.Kind.ICE_BOARD && site.origin().offset(t.x(), t.y(), t.z()).asLong() == key) {
                 BlockPos at = site.origin().offset(t.targets()[0][0], t.targets()[0][1], t.targets()[0][2]);
                 Bestiary.band(level, site, t.level(), at, 1, player, ObjectiveRooms::shove);

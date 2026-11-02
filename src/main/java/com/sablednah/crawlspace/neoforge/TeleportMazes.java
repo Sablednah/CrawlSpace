@@ -50,7 +50,7 @@ public final class TeleportMazes {
         int lx = below.getX() - o.getX();
         int ly = below.getY() - o.getY();
         int lz = below.getZ() - o.getZ();
-        for (Trigger t : site.built().blueprint().triggers()) {
+        for (Trigger t : site.built().blueprint().triggers(com.sablednah.crawlspace.build.Trigger.Kind.TELEPORT_MAZE)) {
             if (t.kind() != Trigger.Kind.TELEPORT_MAZE) {
                 continue;
             }

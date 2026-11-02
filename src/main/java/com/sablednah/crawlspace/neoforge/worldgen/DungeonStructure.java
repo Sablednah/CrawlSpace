@@ -90,8 +90,17 @@ public final class DungeonStructure extends Structure {
                 return; // no pieces: the start is invalid and nothing is placed
             }
             CrawlSpace.LOGGER.debug("CrawlSpace {} dungeon at {}: {} levels, first {} down, {}", site.type(), origin, site.levels(), site.top(), site.style());
-            builder.addPiece(new DungeonPiece(site, DungeonPiece.Part.TOWER));
-            builder.addPiece(new DungeonPiece(site, DungeonPiece.Part.BURIED));
+            DungeonPiece tower;
+            DungeonPiece buried;
+            try {
+                tower = new DungeonPiece(site, DungeonPiece.Part.TOWER);
+                buried = new DungeonPiece(site, DungeonPiece.Part.BURIED); // its box needs the blueprint
+            } catch (RuntimeException e) {
+                CrawlSpace.LOGGER.warn("CrawlSpace: no {} dungeon at {}: {}", type.id(), origin, e.toString());
+                return; // no pieces: nothing is placed
+            }
+            builder.addPiece(tower);
+            builder.addPiece(buried);
         }));
     }
 

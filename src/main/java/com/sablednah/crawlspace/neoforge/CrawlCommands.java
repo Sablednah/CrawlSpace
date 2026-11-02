@@ -94,7 +94,7 @@ public final class CrawlCommands {
                 .then(Commands.literal("restock").executes(ctx -> {
                     // Fills the dungeon you stand in again now, as if its hours had passed.
                     ServerPlayer p = ctx.getSource().getPlayerOrException();
-                    Site site = Dungeons.at(ctx.getSource().getLevel(), p.blockPosition()).orElse(null);
+                    Site site = Dungeons.any(ctx.getSource().getLevel(), p.blockPosition()).orElse(null);
                     if (site == null) {
                         fail(ctx.getSource(), "Stand inside a dungeon.");
                         return 0;
@@ -122,7 +122,7 @@ public final class CrawlCommands {
                                     // What a click on that chest does, for testing without aiming one.
                                     ServerPlayer p = ctx.getSource().getPlayerOrException();
                                     net.minecraft.core.BlockPos at = net.minecraft.commands.arguments.coordinates.BlockPosArgument.getLoadedBlockPos(ctx, "pos");
-                                    Site site = Dungeons.at(ctx.getSource().getLevel(), at).orElse(null);
+                                    Site site = Dungeons.any(ctx.getSource().getLevel(), at).orElse(null);
                                     if (site == null || p.isCreative()) {
                                         fail(ctx.getSource(), "That is not in a dungeon, or you are in creative.");
                                         return 0;
@@ -133,7 +133,7 @@ public final class CrawlCommands {
                                 })))
                         .executes(ctx -> {
                     ServerPlayer p = ctx.getSource().getPlayerOrException();
-                    Site site = Dungeons.at(ctx.getSource().getLevel(), p.blockPosition()).orElse(null);
+                    Site site = Dungeons.any(ctx.getSource().getLevel(), p.blockPosition()).orElse(null);
                     int li = site == null ? -1 : Arrivals.levelAt(site, p.blockPosition());
                     if (li < 0) {
                         fail(ctx.getSource(), "Stand inside a dungeon.");
@@ -228,7 +228,7 @@ public final class CrawlCommands {
     private static int here(CommandContext<CommandSourceStack> ctx) {
         CommandSourceStack src = ctx.getSource();
         BlockPos pos = BlockPos.containing(src.getPosition());
-        java.util.Optional<Site> found = Dungeons.at(src.getLevel(), pos);
+        java.util.Optional<Site> found = Dungeons.any(src.getLevel(), pos);
         if (found.isEmpty()) {
             fail(src, "Not inside a dungeon. /locate structure crawlspace:dungeon finds the nearest.");
             return 0;
@@ -268,24 +268,42 @@ public final class CrawlCommands {
             type = DungeonTypes.type(DungeonTypes.CLASSIC);
         }
         String style = type.entrance() != null ? type.entrance() : EntranceStyle.of(level.getBiome(origin));
-        long t0 = System.nanoTime();
-        // Plan, then sink the levels until the land over every part of them is deep enough;
-        // fewer levels if that would reach the bottom of the world.
-        Site site;
-        try {
-            site = Site.fit(seed, wanted, 1, origin, (x, z) -> ground(level, origin.getX() + x, origin.getZ() + z) - origin.getY(),
-                    level.getMinY(), style, type.id(), DungeonTypes.themesOf(type));
-        } catch (IllegalStateException e) {
-            fail(src, "Could not plan seed " + seed + ": " + e.getMessage());
-            return 0;
-        }
+        // The ground is read here, on the server thread, from chunks already loaded; the planning (seconds, under
+        // load) runs on a worker, and the build starts back on the server thread. It used to load or generate up to
+        // fifteen chunks square and plan in the command itself, and once timed a client out.
+        Ground ground = Ground.snapshot(level, origin);
+        final DungeonTypes.Type chosen = type;
+        final int want = wanted;
+        final var themes = DungeonTypes.themesOf(type);
+        say(src, "Planning...");
+        net.minecraft.server.MinecraftServer server = level.getServer();
+        java.util.concurrent.CompletableFuture.runAsync(() -> {
+            long t0 = System.nanoTime();
+            Site site;
+            Site.Built built;
+            try {
+                // Plan, then sink the levels until the land over every part of them is deep enough;
+                // fewer levels if that would reach the bottom of the world.
+                site = Site.fit(seed, want, 1, origin, ground::at, level.getMinY(), style, chosen.id(), themes);
+                built = site == null ? null : site.built();
+            } catch (RuntimeException e) {
+                server.execute(() -> fail(src, "Could not plan seed " + seed + ": " + e.getMessage()));
+                return;
+            }
+            long ms = (System.nanoTime() - t0) / 1_000_000;
+            server.execute(() -> startBuild(src, player, level, origin, seed, want, chosen, site, built, ms));
+        });
+        return 1;
+    }
+
+    /** The second half of /crawlspace build, back on the server thread with the plan in hand. */
+    private static void startBuild(CommandSourceStack src, ServerPlayer player, ServerLevel level, BlockPos origin, long seed,
+            int wanted, DungeonTypes.Type type, Site site, Site.Built built, long ms) {
         if (site == null) {
             fail(src, "The ground dips too low near here for even one level above the bottom of the world.");
-            return 0;
+            return;
         }
-        Site.Built built = site.built();
         Blueprint bp = built.blueprint();
-        long ms = (System.nanoTime() - t0) / 1_000_000;
         if (site.levels() < wanted) {
             say(src, "Only room for " + site.levels() + " of " + wanted + " level(s) above the bottom of the world here.");
         }
@@ -309,7 +327,70 @@ public final class CrawlCommands {
                                 seed, origin, plan.levels().size(), plan.top(), site.style(), count);
                     }
                 });
-        return 1;
+    }
+
+    /**
+     * The ground over a dungeon's footprint, relative to its origin, for
+     * planning off the server thread. Columns in loaded chunks are read from
+     * the world (the lower of OCEAN_FLOOR and MOTION_BLOCKING_NO_LEAVES, as
+     * {@link #ground} does); columns in chunks that are not loaded are the
+     * generator's estimate, sampled every 8 blocks as worldgen does, so a build
+     * never loads or generates a chunk to look at it.
+     */
+    static final class Ground {
+        private static final int R = LevelPlan.RADIUS;
+        private static final int SIDE = 2 * R + 1;
+        private static final int UNKNOWN = Integer.MIN_VALUE;
+        private final int[] known = new int[SIDE * SIDE];
+        private final ServerLevel level;
+        private final BlockPos origin;
+        private final java.util.Map<Long, Integer> estimates = new java.util.HashMap<>();
+
+        private Ground(ServerLevel level, BlockPos origin) {
+            this.level = level;
+            this.origin = origin;
+        }
+
+        /** On the server thread. */
+        static Ground snapshot(ServerLevel level, BlockPos origin) {
+            Ground g = new Ground(level, origin);
+            java.util.Arrays.fill(g.known, UNKNOWN);
+            for (int dx = -R; dx <= R; dx++) {
+                for (int dz = -R; dz <= R; dz++) {
+                    int x = origin.getX() + dx;
+                    int z = origin.getZ() + dz;
+                    net.minecraft.world.level.chunk.LevelChunk chunk = level.getChunkSource().getChunkNow(x >> 4, z >> 4);
+                    if (chunk != null) {
+                        g.known[(dx + R) * SIDE + dz + R] = Math.min(chunk.getHeight(Heightmap.Types.OCEAN_FLOOR, x & 15, z & 15),
+                                chunk.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x & 15, z & 15)) + 1;
+                    }
+                }
+            }
+            return g;
+        }
+
+        /** The ground at (dx, dz) from the origin, relative to the origin's height. On the planning thread. */
+        int at(int dx, int dz) {
+            if (Math.abs(dx) <= R && Math.abs(dz) <= R) {
+                int k = known[(dx + R) * SIDE + dz + R];
+                if (k != UNKNOWN) {
+                    return k - origin.getY();
+                }
+            }
+            int lo = Integer.MAX_VALUE;
+            int gx = Math.floorDiv(dx, 8) * 8;
+            int gz = Math.floorDiv(dz, 8) * 8;
+            for (int sx = gx; sx <= gx + 8; sx += 8) {
+                for (int sz = gz; sz <= gz + 8; sz += 8) {
+                    final int fx = origin.getX() + sx;
+                    final int fz = origin.getZ() + sz;
+                    lo = Math.min(lo, estimates.computeIfAbsent(((long) sx << 32) ^ (sz & 0xffffffffL),
+                            k -> level.getChunkSource().getGenerator().getBaseHeight(fx, fz, Heightmap.Types.OCEAN_FLOOR_WG,
+                                    level, level.getChunkSource().randomState())));
+                }
+            }
+            return lo - origin.getY();
+        }
     }
 
     /**
@@ -365,7 +446,7 @@ public final class CrawlCommands {
     /** The dungeon you are standing in (generated, or built by anybody, even before a restart), else the last one you built. */
     private static Builds.Placed current(ServerPlayer player) {
         ServerLevel level = (ServerLevel) player.level();
-        return Dungeons.at(level, player.blockPosition())
+        return Dungeons.any(level, player.blockPosition())
                 .map(site -> new Builds.Placed(level, site, site.built()))
                 .orElse(Builds.last(player.getUUID()));
     }
@@ -515,7 +596,7 @@ public final class CrawlCommands {
         CommandSourceStack src = ctx.getSource();
         ServerPlayer player = src.getPlayerOrException();
         ServerLevel level = (ServerLevel) player.level();
-        Site site = Dungeons.at(level, player.blockPosition()).orElse(null);
+        Site site = Dungeons.any(level, player.blockPosition()).orElse(null);
         if (site == null) {
             fail(src, "You are not in a dungeon's footprint.");
             return 0;

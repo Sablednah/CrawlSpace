@@ -19,8 +19,23 @@ public final class Dungeons {
     private Dungeons() {
     }
 
-    /** The dungeon whose footprint holds {@code pos}: generated first, then those built by command. */
+    /**
+     * The dungeon whose footprint holds {@code pos}, <b>if its plan is built</b>.
+     * This is what the server thread asks, every tick and on every event, so
+     * it never plans anything: a dungeon whose plan is not in memory (after a
+     * restart, say) answers empty while a planner thread builds it, and is
+     * there a moment later. Being left alone for that moment is the price of
+     * never stalling a tick on a plan that once took 43 seconds under load.
+     */
     public static Optional<Site> at(ServerLevel level, BlockPos pos) {
+        return any(level, pos).filter(site -> site.ready() != null);
+    }
+
+    /**
+     * As {@link #at}, whether or not the plan is built. For operator commands,
+     * which may wait for one; anything that runs per tick uses {@link #at}.
+     */
+    public static Optional<Site> any(ServerLevel level, BlockPos pos) {
         Optional<Site> generated = generatedAt(level, pos);
         if (generated.isPresent()) {
             return generated;
