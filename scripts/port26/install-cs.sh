@@ -4,7 +4,7 @@
 # A failed process query counts as "running": a guard that errors must never read as safe.
 set -o pipefail
 N="${2:-MobHealth - Forge}"
-I="/mnt/c/Users/darre/curseforge/minecraft/Instances/$N"
+I="/mnt/d/Minecraft/Instances/$N"
 J="$1"
 [ -d "$I" ] || { echo "no instance $N"; exit 1; }
 [ -e "$I/.sablecraft-no-deploy" ] && { echo "$N holds .sablecraft-no-deploy: not touching it"; exit 1; }
