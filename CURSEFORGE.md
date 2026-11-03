@@ -66,7 +66,7 @@ With **LegendQuest** (2.10.0 or newer) installed, your character finds the traps
 
 ## Server-side
 
-CrawlSpace runs on the server. Players with an unmodded client can join and play everything. Inside a dungeon its walls cannot be dug round: the way down is through it.
+CrawlSpace runs on the server. Players with an unmodded client can join and play everything. Inside a dungeon its walls cannot be dug round: the way down is through it. Dungeons are planned off the server's main thread, so generating them does not stall the game.
 
 ## Make it yours
 

@@ -1,5 +1,16 @@
 # Changelog
 
+## 1.2.1 — 2026-11-03
+
+**Less lag.** Found by a server-thread audit on a busy modpack server (ZARP), then checked on a test server.
+
+- **Planning a dungeon no longer holds up the server.** A dungeon's layout is worked out on worker threads, and many can be planned at once, so world generation with several threads (C2ME and the like) no longer queues behind one lock. Dig protection and room triggers wait for the plan rather than stopping the server to make it. After a restart, protection can take about a second to switch on in a dungeon nobody has visited yet.
+- **`/crawlspace build` plans off the server thread**, says "Planning..." while it does, and places blocks for at most 15 ms a tick.
+- **Old dungeons catching up after an update** do so for at most 3 ms a tick.
+- **Room triggers are found by kind**, rather than every trigger in a dungeon being checked each time.
+- **Fewer chunks loaded by accident.** Wall repairs, crumbling floors, the clock, the hunter, refills and the end of a survival fight now wait for their chunk to be loaded rather than loading it.
+- A dungeon whose plan fails now leaves no dungeon there, rather than failing the chunk.
+
 ## 1.2.0 — 2026-10-25
 
 - **A restock relights the spawners.** A dungeon spawner burned out (left as mossy cobblestone) or broken is put back when the dungeon restocks, and one still burning starts its count of monsters again. Spawners still burn out between restocks, so a dungeon is never a farm.
