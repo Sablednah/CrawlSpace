@@ -12,6 +12,8 @@ OUT=$(mktemp)
 running() {
     powershell.exe -NoProfile -Command "Get-CimInstance Win32_Process | Where-Object { \$_.Name -like 'java*' } | ForEach-Object { \$_.CommandLine }" 2>/dev/null | tr -d '\r' > "$OUT" || return 0
     for b in '\' '"' ' '; do grep -qF "Instances\\$N$b" "$OUT" && return 0; done
+    # Sodium replaces the game's command line, so also ask whether any of the instance's jars is held open.
+    powershell.exe -NoProfile -Command "\$ErrorActionPreference='Stop'; \$j = Get-ChildItem -LiteralPath 'D:\\Minecraft\\Instances\\$N\\mods' -Filter *.jar | Select-Object -First 1; if (\$j) { [IO.File]::Open(\$j.FullName,'Open','ReadWrite','None').Close() }; 'FREE'" 2>/dev/null | grep -q FREE || return 0
     return 1
 }
 [ -f "$J" ] || { echo "no jar $J"; exit 1; }
