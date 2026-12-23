@@ -1,0 +1,28 @@
+{
+  "schemaVersion": 1,
+  "id": "${mod_id}",
+  "version": "${mod_version}",
+  "name": "${mod_name}",
+  "description": "${mod_description}",
+  "authors": ["Sablednah"],
+  "contact": {
+    "homepage": "https://github.com/Sablednah/CrawlSpace",
+    "sources": "https://github.com/Sablednah/CrawlSpace",
+    "issues": "https://github.com/Sablednah/CrawlSpace/issues"
+  },
+  "license": "${mod_license}",
+  "icon": "crawlspace-icon.png",
+  "environment": "*",
+  "entrypoints": {
+    "main": ["com.sablednah.crawlspace.CrawlSpace"]
+  },
+  "mixins": ["crawlspace.mixins.json"],
+  "accessWidener": "crawlspace.accesswidener",
+  "depends": {
+    "fabricloader": ">=0.16",
+    "fabric-api": "*",
+    "forgeconfigapiport": "${forge_config_api_port_range}",
+    "minecraft": "${fabric_minecraft_version_range}",
+    "java": ">=25"
+  }
+}

@@ -2,14 +2,13 @@ package com.sablednah.crawlspace.neoforge.worldgen;
 
 import com.sablednah.crawlspace.CrawlSpace;
 
-import net.minecraft.core.registries.Registries;
+import java.util.function.Supplier;
+
+import net.minecraft.core.Registry;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.level.levelgen.structure.StructureType;
 import net.minecraft.world.level.levelgen.structure.pieces.StructurePieceType;
-import com.mojang.serialization.MapCodec;
-import net.minecraft.world.level.levelgen.structure.placement.StructurePlacement;
-import net.neoforged.bus.api.IEventBus;
-import net.neoforged.neoforge.registries.DeferredHolder;
-import net.neoforged.neoforge.registries.DeferredRegister;
 
 /**
  * The three registry entries worldgen needs. The structure, its set and its
@@ -17,27 +16,24 @@ import net.neoforged.neoforge.registries.DeferredRegister;
  */
 public final class CrawlWorldgen {
 
-    private static final DeferredRegister<StructureType<?>> TYPES =
-            DeferredRegister.create(Registries.STRUCTURE_TYPE, CrawlSpace.MODID);
-    private static final DeferredRegister<StructurePieceType> PIECES =
-            DeferredRegister.create(Registries.STRUCTURE_PIECE, CrawlSpace.MODID);
-    private static final DeferredRegister<MapCodec<? extends StructurePlacement>> PLACEMENTS =
-            DeferredRegister.create(Registries.STRUCTURE_PLACEMENT, CrawlSpace.MODID);
+    private static final StructureType<DungeonStructure> TYPE = () -> DungeonStructure.CODEC;
+    private static final StructurePieceType PIECE = (StructurePieceType.ContextlessType) DungeonPiece::new;
 
-    public static final DeferredHolder<StructureType<?>, StructureType<DungeonStructure>> DUNGEON =
-            TYPES.register("dungeon", () -> () -> DungeonStructure.CODEC);
-    public static final DeferredHolder<StructurePieceType, StructurePieceType> DUNGEON_PIECE =
-            PIECES.register("dungeon", () -> (StructurePieceType.ContextlessType) DungeonPiece::new);
-    /** On 26.3 the placement registry holds codecs directly; there is no placement type any more. */
-    public static final DeferredHolder<MapCodec<? extends StructurePlacement>, MapCodec<? extends StructurePlacement>> CONFIGURED_SPREAD =
-            PLACEMENTS.register("configured_spread", () -> ConfiguredSpread.CODEC);
+    // Suppliers, so that everything using them reads as it does on NeoForge, where they are deferred holders.
+    public static final Supplier<StructureType<DungeonStructure>> DUNGEON = () -> TYPE;
+    public static final Supplier<StructurePieceType> DUNGEON_PIECE = () -> PIECE;
 
     private CrawlWorldgen() {
     }
 
-    public static void register(IEventBus modBus) {
-        TYPES.register(modBus);
-        PIECES.register(modBus);
-        PLACEMENTS.register(modBus);
+    public static void register() {
+        Registry.register(BuiltInRegistries.STRUCTURE_TYPE, id("dungeon"), TYPE);
+        Registry.register(BuiltInRegistries.STRUCTURE_PIECE, id("dungeon"), PIECE);
+        // On 26.3 the placement registry holds codecs directly; there is no placement type any more.
+        Registry.register(BuiltInRegistries.STRUCTURE_PLACEMENT, id("configured_spread"), ConfiguredSpread.CODEC);
+    }
+
+    private static Identifier id(String name) {
+        return Identifier.fromNamespaceAndPath(CrawlSpace.MODID, name);
     }
 }

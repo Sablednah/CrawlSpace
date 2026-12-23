@@ -255,7 +255,7 @@ public final class Cubes {
      * blueprint, and whatever it had swallowed nearby is gathered back into it.
      * Without this it would stand frozen where the server stopped.
      */
-    public static void onJoin(net.neoforged.neoforge.event.entity.EntityJoinLevelEvent e) {
+    public static void onJoin(com.sablednah.crawlspace.fabric.event.EntityJoinLevelEvent e) {
         if (!(e.getLevel() instanceof ServerLevel level) || !(e.getEntity() instanceof Slime cube) || !cube.entityTags().contains(TAG)
                 || CUBES.containsKey(cube.getUUID())) {
             return;
@@ -293,14 +293,14 @@ public final class Cubes {
     }
 
     /** A cube never splits. */
-    public static void onSplit(net.neoforged.neoforge.event.entity.living.MobSplitEvent e) {
+    public static void onSplit(com.sablednah.crawlspace.fabric.event.MobSplitEvent e) {
         if (e.getParent().entityTags().contains(TAG)) {
             e.setCanceled(true);
         }
     }
 
     /** Things it holds take no harm until it dies. */
-    public static void onHurt(net.neoforged.neoforge.event.entity.living.LivingIncomingDamageEvent e) {
+    public static void onHurt(com.sablednah.crawlspace.fabric.event.LivingIncomingDamageEvent e) {
         if (e.getEntity().entityTags().contains(HELD)) {
             e.setCanceled(true);
         }
