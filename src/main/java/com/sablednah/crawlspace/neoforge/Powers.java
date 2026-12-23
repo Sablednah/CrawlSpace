@@ -31,10 +31,10 @@ import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.ai.attributes.AttributeInstance;
 import net.minecraft.world.entity.ai.attributes.AttributeModifier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
-import net.neoforged.neoforge.event.entity.EntityJoinLevelEvent;
-import net.neoforged.neoforge.event.entity.living.LivingDeathEvent;
-import net.neoforged.neoforge.event.entity.living.LivingDropsEvent;
-import net.neoforged.neoforge.event.entity.living.LivingIncomingDamageEvent;
+import com.sablednah.crawlspace.fabric.event.EntityJoinLevelEvent;
+import com.sablednah.crawlspace.fabric.event.LivingDeathEvent;
+import com.sablednah.crawlspace.fabric.event.LivingDropsEvent;
+import com.sablednah.crawlspace.fabric.event.LivingIncomingDamageEvent;
 
 /**
  * What makes a dungeon monster more than a vanilla one: an elite's affixes,
@@ -150,7 +150,7 @@ public final class Powers {
 
     /** ...with exactly {@code count} affixes: a hunted level's hunter has two. */
     static boolean elite(Mob mob, int depth, RandomSource random, int count) {
-        boolean genus = mob.getPersistentData().getString(GENUS_KEY).isPresent();
+        boolean genus = com.sablednah.crawlspace.fabric.Persist.of(mob).getString(GENUS_KEY).isPresent();
         if (mob.hasCustomName() && !genus) {
             return false;
         }
@@ -210,7 +210,7 @@ public final class Powers {
 
     /** Named only by its ZombieMod genus: not an elite, a sentry or anything else of ours yet. */
     static boolean genusOnly(Mob mob) {
-        return mob.getPersistentData().getString(GENUS_KEY).isPresent() && mob.getCustomName() != null
+        return com.sablednah.crawlspace.fabric.Persist.of(mob).getString(GENUS_KEY).isPresent() && mob.getCustomName() != null
                 && !mob.entityTags().contains(ELITE) && !mob.entityTags().contains(Sentries.TAG);
     }
 
@@ -535,7 +535,7 @@ public final class Powers {
      * protected wall block for one protection does not know. Creepers still
      * explode; that is the explosion filter's to handle.
      */
-    public static void onGrief(net.neoforged.neoforge.event.entity.EntityMobGriefingEvent e) {
+    public static void onGrief(com.sablednah.crawlspace.fabric.event.EntityMobGriefingEvent e) {
         if (e.getEntity().entityTags().contains(Bestiary.KIN) && !(e.getEntity() instanceof net.minecraft.world.entity.monster.Creeper)) {
             e.setCanGrief(false);
         }
@@ -550,20 +550,20 @@ public final class Powers {
      * A position inside a dungeon is enough to know it is one of ours: the event
      * does not say which spawner asked.
      */
-    public static void onSpawnPlacement(net.neoforged.neoforge.event.entity.living.MobSpawnEvent.SpawnPlacementCheck e) {
+    public static void onSpawnPlacement(com.sablednah.crawlspace.fabric.event.MobSpawnEvent.SpawnPlacementCheck e) {
         if (e.getSpawnType() == net.minecraft.world.entity.EntitySpawnReason.SPAWNER && CrawlConfig.spawnersIgnoreLight()
                 && Dungeons.at(e.getLevel().getLevel(), e.getPos()).isPresent()) {
-            e.setResult(net.neoforged.neoforge.event.entity.living.MobSpawnEvent.SpawnPlacementCheck.Result.SUCCEED);
+            e.setResult(com.sablednah.crawlspace.fabric.event.MobSpawnEvent.SpawnPlacementCheck.Result.SUCCEED);
         }
     }
 
-    public static void onSpawnPosition(net.neoforged.neoforge.event.entity.living.MobSpawnEvent.PositionCheck e) {
+    public static void onSpawnPosition(com.sablednah.crawlspace.fabric.event.MobSpawnEvent.PositionCheck e) {
         if (e.getSpawnType() == net.minecraft.world.entity.EntitySpawnReason.SPAWNER && e.getSpawner() != null
                 && CrawlConfig.spawnersIgnoreLight()
                 && Dungeons.at(e.getLevel().getLevel(), e.getEntity().blockPosition()).isPresent()) {
             e.setResult(e.getEntity().checkSpawnObstruction(e.getLevel())
-                    ? net.neoforged.neoforge.event.entity.living.MobSpawnEvent.PositionCheck.Result.SUCCEED
-                    : net.neoforged.neoforge.event.entity.living.MobSpawnEvent.PositionCheck.Result.FAIL);
+                    ? com.sablednah.crawlspace.fabric.event.MobSpawnEvent.PositionCheck.Result.SUCCEED
+                    : com.sablednah.crawlspace.fabric.event.MobSpawnEvent.PositionCheck.Result.FAIL);
         }
     }
 
@@ -574,7 +574,7 @@ public final class Powers {
      * Dungeons). What it makes are the dungeon's own, so they leave each other
      * alone like the rest.
      */
-    public static void onSpawnerSpawn(net.neoforged.neoforge.event.entity.living.FinalizeSpawnEvent e) {
+    public static void onSpawnerSpawn(com.sablednah.crawlspace.fabric.event.FinalizeSpawnEvent e) {
         if (e.getSpawner() == null || e.getSpawner().left().isEmpty()
                 || !(e.getSpawner().left().get() instanceof net.minecraft.world.level.block.entity.SpawnerBlockEntity spawner)
                 || !(spawner.getLevel() instanceof ServerLevel level)) {
@@ -589,7 +589,7 @@ public final class Powers {
         if (cap <= 0) {
             return;
         }
-        net.minecraft.nbt.CompoundTag data = spawner.getPersistentData();
+        net.minecraft.nbt.CompoundTag data = com.sablednah.crawlspace.fabric.Persist.of(spawner);
         int made = data.getIntOr(SPAWNS_KEY, 0) + 1;
         data.putInt(SPAWNS_KEY, made);
         spawner.setChanged();

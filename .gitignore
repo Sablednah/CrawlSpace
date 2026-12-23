@@ -23,3 +23,5 @@
 
 ### Local agent settings ###
 /.claude/settings.local.json
+/runClient/
+/logs/

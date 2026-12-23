@@ -19,7 +19,7 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.levelgen.structure.Structure;
 import net.minecraft.world.level.levelgen.structure.StructurePiece;
 import net.minecraft.world.level.levelgen.structure.StructureStart;
-import net.neoforged.neoforge.event.level.ChunkEvent;
+import com.sablednah.crawlspace.fabric.event.ChunkEvent;
 
 /**
  * Ours is the cutter, never the cut (Sable). The dungeon places in the last

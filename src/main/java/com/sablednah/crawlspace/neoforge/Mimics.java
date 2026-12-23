@@ -126,7 +126,7 @@ public final class Mimics {
 
     /** A mimic dies: what its chest held, rolled now, at its feet. */
     static void died(ServerLevel level, Mob mob) {
-        String table = mob.getPersistentData().getStringOr(LOOT, "");
+        String table = com.sablednah.crawlspace.fabric.Persist.of(mob).getStringOr(LOOT, "");
         if (!mob.entityTags().contains(TAG) || table.isEmpty()) {
             return;
         }
@@ -176,7 +176,7 @@ public final class Mimics {
         mimic.setCustomName(Component.literal("Mimic").withStyle(ChatFormatting.DARK_RED));
         mimic.setCustomNameVisible(true);
         mimic.addTag(TAG);
-        mimic.getPersistentData().putString(LOOT, table);
+        com.sablednah.crawlspace.fabric.Persist.of(mimic).putString(LOOT, table);
         mimic.addTag(Powers.ELITE);
         mimic.addTag(Powers.DEPTH + (li + 2));
         mimic.addTag(Bestiary.KIN);

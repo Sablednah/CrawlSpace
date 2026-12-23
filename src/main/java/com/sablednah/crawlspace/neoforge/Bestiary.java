@@ -298,14 +298,14 @@ public final class Bestiary {
      * was dead seconds after it woke, before anyone reached the lair. Damage
      * between two of them is cancelled, so is turning on one another.
      */
-    public static void onHurt(net.neoforged.neoforge.event.entity.living.LivingIncomingDamageEvent e) {
+    public static void onHurt(com.sablednah.crawlspace.fabric.event.LivingIncomingDamageEvent e) {
         if (e.getEntity().entityTags().contains(KIN) && e.getSource().getEntity() instanceof Mob attacker
                 && attacker.entityTags().contains(KIN)) {
             e.setCanceled(true);
         }
     }
 
-    public static void onTarget(net.neoforged.neoforge.event.entity.living.LivingChangeTargetEvent e) {
+    public static void onTarget(com.sablednah.crawlspace.fabric.event.LivingChangeTargetEvent e) {
         if (e.getEntity().entityTags().contains(KIN) && e.getNewAboutToBeSetTarget() != null
                 && e.getNewAboutToBeSetTarget().entityTags().contains(KIN)) {
             e.setCanceled(true);
@@ -393,7 +393,7 @@ public final class Bestiary {
             } else {
                 // A room's ordinary monsters go through NeoForge's spawn event, so another mod may make them its
                 // own (ZombieMod rolls a zombie type). One that comes back named is not made an elite on top.
-                net.neoforged.neoforge.event.EventHooks.finalizeMobSpawn(mob, level, level.getCurrentDifficultyAt(pos),
+                com.sablednah.crawlspace.fabric.event.EventHooks.finalizeMobSpawn(mob, level, level.getCurrentDifficultyAt(pos),
                         EntitySpawnReason.STRUCTURE, null);
             }
             arm(mob, depth + (boss ? 2 : 0), random);
@@ -627,7 +627,7 @@ public final class Bestiary {
                 continue;
             }
             mob.snapTo(p.getX() + 0.5, p.getY(), p.getZ() + 0.5, random.nextFloat() * 360f, 0f);
-            net.neoforged.neoforge.event.EventHooks.finalizeMobSpawn(mob, level, level.getCurrentDifficultyAt(p), EntitySpawnReason.EVENT, null);
+            com.sablednah.crawlspace.fabric.event.EventHooks.finalizeMobSpawn(mob, level, level.getCurrentDifficultyAt(p), EntitySpawnReason.EVENT, null);
             arm(mob, li, random);
             mob.addTag(KIN);
             level.addFreshEntityWithPassengers(mob);
@@ -662,7 +662,7 @@ public final class Bestiary {
                 continue;
             }
             mob.snapTo(p.getX() + 0.5, p.getY(), p.getZ() + 0.5, random.nextFloat() * 360f, 0f);
-            net.neoforged.neoforge.event.EventHooks.finalizeMobSpawn(mob, level, level.getCurrentDifficultyAt(p), EntitySpawnReason.EVENT, null);
+            com.sablednah.crawlspace.fabric.event.EventHooks.finalizeMobSpawn(mob, level, level.getCurrentDifficultyAt(p), EntitySpawnReason.EVENT, null);
             arm(mob, li, random);
             if (random.nextDouble() < Powers.eliteChance(li) && Powers.elite(mob, li, random)) {
                 Powers.track(level, mob);
@@ -775,7 +775,7 @@ public final class Bestiary {
                 .map(Pick::armour).findFirst().orElse(HUMANOIDS.contains(t));
         // A ZombieMod genus is dressed already, most often its face as a player head: depth armour fills only
         // what it left empty, so a Harvester keeps its head and may still get a chestplate (Sable, 2026-10-24).
-        boolean genus = mob.getPersistentData().getString(Powers.GENUS_KEY).isPresent();
+        boolean genus = com.sablednah.crawlspace.fabric.Persist.of(mob).getString(Powers.GENUS_KEY).isPresent();
         if (humanoid) {
             double chance = Math.min(0.9, 0.1 + 0.1 * depth);
             Item[] set = ARMOUR.get(Math.min(ARMOUR.size() - 1, depth / 2));

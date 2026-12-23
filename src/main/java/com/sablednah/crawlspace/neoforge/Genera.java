@@ -57,7 +57,7 @@ final class Genera {
     private static Method method() {
         if (!looked) {
             looked = true;
-            if (net.neoforged.fml.ModList.get().isLoaded("zombiemod")) {
+            if (net.fabricmc.loader.api.FabricLoader.getInstance().isModLoaded("zombiemod")) {
                 try {
                     apply = Class.forName("com.sablednah.zombiemod.api.ZombieModApi")
                             .getMethod("applyGenus", Mob.class, Identifier.class);
