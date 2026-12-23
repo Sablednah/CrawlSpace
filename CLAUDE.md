@@ -43,6 +43,21 @@ Releasing, as done for 1.0.0:
 - `scripts/curseforge-upload.sh` tags 1.20.x files Forge and Java 17, and
   everything else NeoForge and Java 21/25. Confirm the file ids from the run
   log; a 200 is acceptance, not approval.
+- **Announce the release yourself, straight after publishing it** (Sable's
+  instruction, 2026-11-25):
+
+  ```bash
+  gh workflow run announce.yml -R Sablednah/release-announcer \
+    -f repo=Sablednah/CrawlSpace -f tag=vX.Y.Z -f dry_run=false
+  ```
+
+  It posts the release to six social networks and opens the Ko-fi paste issue
+  within a minute. The announcer's half-hourly schedule was only running every
+  7–11 hours, so it stays as a backstop. A release already announced is
+  skipped, so a repeat is harmless. **`dry_run` defaults to true**, so leaving
+  it off posts nothing. Check with
+  `gh run list -R Sablednah/release-announcer --limit 1`. The CityWorld
+  session owns the announcer.
 - Afterwards, `scripts/port26/install-cs.sh <jar> <instance>` puts the
   released jar into each test instance. It waits until that game is closed.
 
