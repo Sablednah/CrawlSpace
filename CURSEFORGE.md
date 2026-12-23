@@ -2,7 +2,7 @@
 
 ![CrawlSpace](https://raw.githubusercontent.com/Sablednah/CrawlSpace/main/src/main/resources/crawlspace.png)
 
-**Procedural roguelike dungeons for NeoForge 1.21.11 and 26.x, and Forge 1.20.1.**
+**Procedural roguelike dungeons for NeoForge and Fabric 1.21.11 and 26.x, and Forge and Fabric 1.20.1.**
 
 Played Roguelike Dungeons or Dungeon Crawl, and wondered where they went on newer versions? CrawlSpace is the answer: deep, themed, procedurally planned dungeons under the world, waiting to be crawled.
 
@@ -84,4 +84,4 @@ CrawlSpace runs on the server. Players with an unmodded client can join and play
 - **ZombieMod** (3.9.0 or newer): a theme can fill its rooms with chosen ZombieMod genera, and make them elites ("Frenzied Harvester") and sentries, keeping their faces.
 - **Other RPG mods** can supply their own checks through `CrawlSpaceApi`.
 
-Minecraft 1.21.11, 26.1.2, 26.2 and 26.3 on NeoForge, and 1.20.1 on Forge 47.4 or newer. On 26.3, NeoForge 26.3.0.58-beta or newer. On 1.20.1, which predates mob scaling, bosses and their packs are normal size. MIT licensed.
+Minecraft 1.21.11, 26.1.2, 26.2 and 26.3 on NeoForge or Fabric, and 1.20.1 on Fabric or Forge 47.4 or newer. The Fabric files end in `-fabric.jar`, and need Fabric API and Forge Config API Port on the server; players still need nothing. On 26.3, NeoForge 26.3.0.58-beta or newer. On 1.20.1, which predates mob scaling, bosses and their packs are normal size. MIT licensed.

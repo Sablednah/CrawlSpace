@@ -2,7 +2,7 @@
 
 ![CrawlSpace](src/main/resources/crawlspace.png)
 
-**Procedural roguelike dungeons for NeoForge — for everyone who misses
+**Procedural roguelike dungeons for NeoForge and Fabric — for everyone who misses
 Roguelike Dungeons and Dungeon Crawl.**
 
 A building stands on the surface: a castle keep, a round tower, a stepped
@@ -50,7 +50,9 @@ Works on its own. With **LegendQuest**, traps stay hidden until your
 character's Wisdom spots them, and disarming is a Dexterity roll (dwarves are
 good at it). Other RPG mods can plug their own checks into `CrawlSpaceApi`.
 
-Minecraft 1.21.11, 26.1.2, 26.2 and 26.3 (NeoForge). MIT licensed.
+Minecraft 1.21.11, 26.1.2, 26.2 and 26.3 on NeoForge or Fabric, and 1.20.1 on
+Forge or Fabric. The Fabric jars end in `-fabric.jar` and need Fabric API and
+Forge Config API Port on the server. MIT licensed.
 
 ## Gallery
 

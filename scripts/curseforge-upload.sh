@@ -34,6 +34,11 @@
 # no create-project endpoint - make the project on the website first, then put its
 # numeric ID in CURSEFORGE_PROJECT_ID.
 #
+# The LOADER is read out of the jar (fabric.mod.json, META-INF/neoforge.mods.toml or META-INF/mods.toml), never
+# worked out from the Minecraft version: one release carries NeoForge, Forge and Fabric jars for the same versions,
+# and a jar under the wrong loader is offered to exactly the people who cannot load it. A Fabric jar also gets the
+# projects it depends on as required dependencies. Cribbed from Standards' script.
+#
 # API reference: https://support.curseforge.com/en/support/solutions/articles/9000197321
 set -euo pipefail
 
@@ -68,8 +73,8 @@ if [ "$HTTP_CODE" != "200" ]; then
 fi
 
 set +e
-IDS="$(MC="$MC_VERSION" VERSIONS_FILE="$VERSIONS_FILE" python3 <<'PY'
-import json, os, sys
+IDS="$(MC="$MC_VERSION" JAR="$FILE" VERSIONS_FILE="$VERSIONS_FILE" python3 <<'PY'
+import json, os, sys, zipfile
 try:
     with open(os.environ["VERSIONS_FILE"], encoding="utf-8") as fh:
         versions = json.load(fh)
@@ -80,9 +85,25 @@ if not isinstance(versions, list):
 mc = os.environ["MC"]
 def find(name):
     return next((v["id"] for v in versions if v.get("name") == name), None)
-# The 1.20.1 line is Forge on Java 17 (branch forge1.20.1); 1.21 is NeoForge on 21; newer lines NeoForge on 25.
-legacy = mc.startswith("1.20")
-out = {"mc": find(mc), "loader": find("Forge" if legacy else "NeoForge"),
+legacy = mc.startswith("1.20")  # Java 17; 1.21 is Java 21; newer lines 25
+deps = []
+with zipfile.ZipFile(os.environ["JAR"]) as zf:
+    names = set(zf.namelist())
+    if "fabric.mod.json" in names:
+        loader = "Fabric"
+        # The CURRENT slug from each project's URL. An old one that the website still redirects is refused, and it
+        # fails the whole file (Standards 1.13.3: "forge-config-api-port-fabric").
+        slugs = {"fabric-api": "fabric-api", "forgeconfigapiport": "forge-config-api-port"}
+        deps = [slugs[d] for d in json.loads(zf.read("fabric.mod.json")).get("depends", {}) if d in slugs]
+    elif "META-INF/neoforge.mods.toml" in names:
+        loader = "NeoForge"
+    elif "META-INF/mods.toml" in names:
+        loader = "Forge"
+    else:
+        print("PARSE_ERROR:the jar names no loader"); sys.exit(0)
+if find(loader) is None:
+    print("PARSE_ERROR:CurseForge has no %s tag" % loader); sys.exit(0)
+out = {"mc": find(mc), "loader": find(loader), "deps": ",".join(d + ":requiredDependency" for d in deps), "loader_name": loader,
        "client": find("Client"), "server": find("Server"),
        "java": find("Java 17" if legacy else "Java 21" if mc.startswith("1.") else "Java 25")}
 if out["mc"] is None:
@@ -111,6 +132,8 @@ case "$IDS" in
         exit 1 ;;
 esac
 
+LOADER_DEPS="$(python3 -c 'import json,sys; print(json.loads(sys.argv[1])["deps"])' "$IDS")"
+LOADER_NAME="$(python3 -c 'import json,sys; print(json.loads(sys.argv[1])["loader_name"])' "$IDS")"
 read -r MC_ID LOADER_ID CLIENT_ID SERVER_ID JAVA_ID <<<"$(python3 -c '
 import json,sys
 d=json.loads(sys.argv[1])
@@ -138,7 +161,7 @@ if [ -n "${CURSEFORGE_MINIMAL:-}" ]; then
     CHANGELOG_FILE="$(mktemp)"; printf 'Initial release.' > "$CHANGELOG_FILE"
     echo "   (minimal mode: one-line changelog, no Java tag)"
 fi
-echo "   Minecraft $MC_VERSION = $MC_ID${LOADER_ID:+, loader = $LOADER_ID}, Client = $CLIENT_ID, Server = $SERVER_ID${JAVA_ID:+, Java = $JAVA_ID}"
+echo "   Minecraft $MC_VERSION = $MC_ID, $LOADER_NAME = $LOADER_ID, Client = $CLIENT_ID, Server = $SERVER_ID${JAVA_ID:+, Java = $JAVA_ID}"
 
 # A readable name in the files list. Derived from the filename so it cannot disagree with what is
 # being uploaded. The packs carry no version of their own, so they take the release's.
@@ -165,7 +188,7 @@ esac
 # repo in the workflow, committed, so a dependency is reviewable rather than clicked on a website. A
 # malformed entry is refused here, before upload, rather than 400-ing every file.
 METADATA="$(CHANGELOG="$CHANGELOG_FILE" DISPLAY="$DISPLAY_NAME" RTYPE="$RELEASE_TYPE" \
-    HERE="$HERE" GV="$GAME_VERSIONS" RELATIONS="${CURSEFORGE_RELATIONS:-}" python3 -c '
+    HERE="$HERE" GV="$GAME_VERSIONS" RELATIONS="${CURSEFORGE_RELATIONS:-}${LOADER_DEPS:+,$LOADER_DEPS}" python3 -c '
 import json,os,sys,importlib.util
 # Loaded by path because the filename has a hyphen and is not importable by name.
 spec = importlib.util.spec_from_file_location(

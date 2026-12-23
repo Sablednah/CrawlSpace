@@ -154,7 +154,8 @@ jobs:
         env:
           CURSEFORGE_TOKEN: ${{ secrets.CURSEFORGE_TOKEN }}
           CURSEFORGE_PROJECT_ID: ${{ vars.CURSEFORGE_PROJECT_ID }}
-          # What each uploaded file depends on. CrawlSpace needs nothing; LegendQuest is OPTIONAL
+          # What each uploaded file depends on. A Fabric jar's own needs (Fabric API, Forge Config API
+          # Port) are read from the jar by the script. Beyond those CrawlSpace needs nothing; LegendQuest is OPTIONAL
           # (its characters find and disarm the traps). Slug only, no numeric ID: the format is
           # slug[=projectID]:type, and a WRONG integer is refused with a 400 that uploads nothing.
           CURSEFORGE_RELATIONS: "legendquest-reforged:optionalDependency"
@@ -185,8 +186,11 @@ jobs:
             # An untagged jar (the 1.21.11 line, and the example pack) falls back to
             # gradle.properties, which is correct for it.
             case "$(basename "$file")" in
-              *+mc*.jar) mc="$(basename "$file" | sed -n 's/.*+mc\([0-9.]*\)\.jar$/\1/p')" ;;
+              *+mc*.jar) mc="$(basename "$file" | sed -nE 's/.*\+mc([0-9.]+)(-fabric)?\.jar$/\1/p')" ;;
               *)         mc="" ;;
+            esac
+            case "$(basename "$file")/$mc" in
+              *+mc*/) echo "::error::no Minecraft version in the name of $(basename "$file")"; failed=1; echo "::endgroup::"; continue ;;
             esac
             echo ">> Minecraft version for this file: ${mc:-<from gradle.properties>}"
             # Keep going if one fails, so a single bad upload does not strand the others, then fail

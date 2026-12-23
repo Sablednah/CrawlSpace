@@ -4,11 +4,11 @@ Guidance for Claude Code working in this repository.
 
 ## What this is
 
-**CrawlSpace**: procedural roguelike dungeons for NeoForge. A tower pokes out
+**CrawlSpace**: procedural roguelike dungeons for NeoForge and Fabric. A tower pokes out
 of the ground, a spiral stair goes down, and each level below is a planned
 network of rooms and corridors, themed by depth and harder the further down.
 
-*Tagline:* "Procedural roguelike dungeons for NeoForge — for everyone who
+*Tagline:* "Procedural roguelike dungeons for NeoForge and Fabric — for everyone who
 misses Roguelike Dungeons and Dungeon Crawl." Name the old mods once, in prose,
 in the store copy and on the website, never as keyword stuffing. Searching for
 "crawl" also turns up crawling-posture mods, so the copy has to say "dungeon"
@@ -40,8 +40,8 @@ Releasing, as done for 1.0.0:
 - Build every jar from a clean tree, so its stamp is the tagged commit.
 - An annotated tag on main, then `gh release create --target <full SHA>`
   with all five jars attached. Publishing it runs the CurseForge workflow.
-- `scripts/curseforge-upload.sh` tags 1.20.x files Forge and Java 17, and
-  everything else NeoForge and Java 21/25. Confirm the file ids from the run
+- `scripts/curseforge-upload.sh` reads the loader out of each jar, and a Fabric
+  jar's required projects from its `fabric.mod.json`. Confirm the file ids from the run
   log; a 200 is acceptance, not approval.
 - **Announce the release yourself, straight after publishing it** (Sable's
   instruction, 2026-11-25):
@@ -2061,6 +2061,34 @@ exactly the 256-chunk force-load limit. A smaller force-load just answers
 
 - **26.x renamed `Entity.getTags()` to `entityTags()`.** Main-branch code that
   touches tags needs that edit when it is carried forward.
+
+### Fabric (2026-12-23)
+
+Five more branches, one per version, each off its NeoForge or Forge line:
+`mc1.21.11-fabric`, `mc26.1-fabric`, `mc26.2-fabric`, `mc26.3-fabric` and
+`mc1.20.1-fabric`. Fabric Loom with Mojang's names; Fabric API and Forge Config
+API Port are required. The worktrees are in `~/crawlspace-fabric`.
+
+- **Handlers keep the NeoForge line's bodies.** `fabric/event` holds small
+  classes named like the loader's events, each with a `BUS`; `FabricEvents`
+  fires them from Fabric API callbacks and the `mixin` package.
+  `fabric/Persist` stands in for `getPersistentData()`.
+- **Carrying a main commit over:** cherry-pick it, then
+  `scripts/port26/fixfabric.py src/main/java <main's CrawlSpace.java>`. It does
+  the renames and names any listener the Fabric entry point lacks.
+  `CrawlSpace.java` and `CrawlWorldgen.java` are the branch's own.
+- **`./gradlew runSelfTest` is the check to run after every port.** It starts a
+  real server on the jar that ships, with a fake player, and tries about 70
+  things a handler or mixin does. With the mixins taken out, 28 of them fail.
+  On 1.20.1 under WSL, put `scripts/wsl-stubs` first on PATH, or the server's
+  hardware probe runs for ten minutes.
+- Mixins into lambdas name them by hand (`method_47123`, `method_17227`,
+  `lambda$create$3`), so check those first on a new Minecraft version.
+- Vanilla-client rig on Vivo: `~/rig/crawlspace-fabric`.
+  `chain.sh "mc26.3 26.3" ...` starts a server and an unmodded client per line,
+  plays a lever, a door and two digs, and leaves pictures in `out/`. It uses
+  `:6`, 25587 and 25597, the same as the main rig, so one at a time. A 26.3
+  server has its whitelist on by default.
 
 `gradlew` lost its executable bit coming in from the Windows drive. That is
 fixed on every branch; if a new script arrives the same way, use
