@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- **A sticky piston can no longer pull a dungeon's walls out.**
+
 ## 1.2.1 — 2026-11-03
 
 **Less lag.** Found by a server-thread audit on a busy modpack server (ZARP), then checked on a test server.
