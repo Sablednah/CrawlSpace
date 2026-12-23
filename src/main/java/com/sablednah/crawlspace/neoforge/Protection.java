@@ -311,13 +311,12 @@ public final class Protection {
         });
     }
 
-    /** A piston may not push or pull the shell, nor crush it. */
+    /**
+     * A piston may not push or pull the shell, nor crush it. Each block it would move is asked about, not the
+     * piston: one that pulls the outermost wall stands a block outside the dungeon's bounds.
+     */
     public static void onPiston(PistonEvent.Pre e) {
         if (!(e.getLevel() instanceof ServerLevel level) || !CrawlConfig.protect()) {
-            return;
-        }
-        Site site = Dungeons.at(level, e.getPos()).orElse(null);
-        if (site == null) {
             return;
         }
         net.minecraft.world.level.block.piston.PistonStructureResolver r = e.getStructureHelper();
@@ -328,19 +327,19 @@ public final class Protection {
             // Nothing to push; or a sticky piston about to pull, which never resolves here: its own head is still
             // out, in the way, and vanilla takes that in before it works out what comes with it.
             if (level.getBlockState(e.getPos()).is(net.minecraft.world.level.block.Blocks.STICKY_PISTON)
-                    && pulls(level, site, e.getPos().relative(e.getDirection(), 2))) {
+                    && pulls(level, e.getPos().relative(e.getDirection(), 2))) {
                 e.setCanceled(true);
             }
             return;
         }
         for (BlockPos p : r.getToPush()) {
-            if (isProtected(level, site, p)) {
+            if (holds(level, p)) {
                 e.setCanceled(true);
                 return;
             }
         }
         for (BlockPos p : r.getToDestroy()) {
-            if (isProtected(level, site, p)) {
+            if (holds(level, p)) {
                 e.setCanceled(true);
                 return;
             }
@@ -348,12 +347,12 @@ public final class Protection {
     }
 
     /** Whether a sticky piston pulling on {@code first} would bring any shell with it, itself or stuck to slime or honey. */
-    private static boolean pulls(ServerLevel level, Site site, BlockPos first) {
+    private static boolean pulls(ServerLevel level, BlockPos first) {
         java.util.Deque<BlockPos> next = new java.util.ArrayDeque<>(java.util.List.of(first));
         java.util.Set<BlockPos> seen = new java.util.HashSet<>(next);
         while (!next.isEmpty() && seen.size() < 100) { // a piston moves twelve at most
             BlockPos p = next.poll();
-            if (isProtected(level, site, p)) {
+            if (holds(level, p)) {
                 return true;
             }
             BlockState s = level.getBlockState(p);
@@ -366,6 +365,12 @@ public final class Protection {
             }
         }
         return false;
+    }
+
+    /** Whether {@code pos} is the shell of any dungeon. */
+    private static boolean holds(ServerLevel level, BlockPos pos) {
+        Site site = Dungeons.at(level, pos).orElse(null);
+        return site != null && isProtected(level, site, pos);
     }
 
     /**
