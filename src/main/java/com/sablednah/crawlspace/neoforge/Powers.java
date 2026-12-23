@@ -30,10 +30,10 @@ import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.ai.attributes.AttributeInstance;
 import net.minecraft.world.entity.ai.attributes.AttributeModifier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
-import net.minecraftforge.event.entity.EntityJoinLevelEvent;
-import net.minecraftforge.event.entity.living.LivingDeathEvent;
-import net.minecraftforge.event.entity.living.LivingDropsEvent;
-import net.minecraftforge.event.entity.living.LivingAttackEvent;
+import com.sablednah.crawlspace.fabric.event.EntityJoinLevelEvent;
+import com.sablednah.crawlspace.fabric.event.LivingDeathEvent;
+import com.sablednah.crawlspace.fabric.event.LivingDropsEvent;
+import com.sablednah.crawlspace.fabric.event.LivingAttackEvent;
 
 /**
  * What makes a dungeon monster more than a vanilla one: an elite's affixes,
@@ -149,7 +149,7 @@ public final class Powers {
 
     /** ...with exactly {@code count} affixes: a hunted level's hunter has two. */
     static boolean elite(Mob mob, int depth, RandomSource random, int count) {
-        boolean genus = mob.getPersistentData().contains(GENUS_KEY);
+        boolean genus = com.sablednah.crawlspace.fabric.Persist.of(mob).contains(GENUS_KEY);
         if (mob.hasCustomName() && !genus) {
             return false;
         }
@@ -207,7 +207,7 @@ public final class Powers {
 
     /** Named only by its ZombieMod genus: not an elite, a sentry or anything else of ours yet. */
     static boolean genusOnly(Mob mob) {
-        return mob.getPersistentData().contains(GENUS_KEY) && mob.getCustomName() != null
+        return com.sablednah.crawlspace.fabric.Persist.of(mob).contains(GENUS_KEY) && mob.getCustomName() != null
                 && !mob.getTags().contains(ELITE) && !mob.getTags().contains(Sentries.TAG);
     }
 
@@ -424,7 +424,7 @@ public final class Powers {
      * scale attribute, so a Wardling is warden-sized there: the boom is cut by a
      * fixed (0.6 squared), from LivingHurtEvent, where the amount can be changed.
      */
-    public static void onHurtAmount(net.minecraftforge.event.entity.living.LivingHurtEvent e) {
+    public static void onHurtAmount(com.sablednah.crawlspace.fabric.event.LivingHurtEvent e) {
         if (e.getSource().getEntity() instanceof Mob attacker && attacker.getTags().contains(SCALED)
                 && e.getSource().is(DamageTypes.SONIC_BOOM)) {
             e.setAmount(e.getAmount() * 0.36f);
@@ -538,9 +538,9 @@ public final class Powers {
      * protected wall block for one protection does not know. Creepers still
      * explode; that is the explosion filter's to handle.
      */
-    public static void onGrief(net.minecraftforge.event.entity.EntityMobGriefingEvent e) {
+    public static void onGrief(com.sablednah.crawlspace.fabric.event.EntityMobGriefingEvent e) {
         if (e.getEntity().getTags().contains(Bestiary.KIN) && !(e.getEntity() instanceof net.minecraft.world.entity.monster.Creeper)) {
-            e.setResult(net.minecraftforge.eventbus.api.Event.Result.DENY);
+            e.setResult(com.sablednah.crawlspace.fabric.event.Result.DENY);
         }
     }
 
@@ -553,20 +553,20 @@ public final class Powers {
      * A position inside a dungeon is enough to know it is one of ours: the event
      * does not say which spawner asked.
      */
-    public static void onSpawnPlacement(net.minecraftforge.event.entity.living.MobSpawnEvent.SpawnPlacementCheck e) {
+    public static void onSpawnPlacement(com.sablednah.crawlspace.fabric.event.MobSpawnEvent.SpawnPlacementCheck e) {
         if (e.getSpawnType() == net.minecraft.world.entity.MobSpawnType.SPAWNER && CrawlConfig.spawnersIgnoreLight()
                 && Dungeons.at(e.getLevel().getLevel(), e.getPos()).isPresent()) {
-            e.setResult(net.minecraftforge.eventbus.api.Event.Result.ALLOW);
+            e.setResult(com.sablednah.crawlspace.fabric.event.Result.ALLOW);
         }
     }
 
-    public static void onSpawnPosition(net.minecraftforge.event.entity.living.MobSpawnEvent.PositionCheck e) {
+    public static void onSpawnPosition(com.sablednah.crawlspace.fabric.event.MobSpawnEvent.PositionCheck e) {
         if (e.getSpawnType() == net.minecraft.world.entity.MobSpawnType.SPAWNER && e.getSpawner() != null
                 && CrawlConfig.spawnersIgnoreLight()
                 && Dungeons.at(e.getLevel().getLevel(), e.getEntity().blockPosition()).isPresent()) {
             e.setResult(e.getEntity().checkSpawnObstruction(e.getLevel())
-                    ? net.minecraftforge.eventbus.api.Event.Result.ALLOW
-                    : net.minecraftforge.eventbus.api.Event.Result.DENY);
+                    ? com.sablednah.crawlspace.fabric.event.Result.ALLOW
+                    : com.sablednah.crawlspace.fabric.event.Result.DENY);
         }
     }
 
@@ -577,7 +577,7 @@ public final class Powers {
      * Dungeons). What it makes are the dungeon's own, so they leave each other
      * alone like the rest.
      */
-    public static void onSpawnerSpawn(net.minecraftforge.event.entity.living.MobSpawnEvent.FinalizeSpawn e) {
+    public static void onSpawnerSpawn(com.sablednah.crawlspace.fabric.event.FinalizeSpawnEvent e) {
         if (e.getSpawner() == null
                 || !(e.getSpawner().getSpawnerBlockEntity() instanceof net.minecraft.world.level.block.entity.SpawnerBlockEntity spawner)
                 || !(spawner.getLevel() instanceof ServerLevel level)) {
@@ -592,7 +592,7 @@ public final class Powers {
         if (cap <= 0) {
             return;
         }
-        net.minecraft.nbt.CompoundTag data = spawner.getPersistentData();
+        net.minecraft.nbt.CompoundTag data = com.sablednah.crawlspace.fabric.Persist.of(spawner);
         int made = data.getInt(SPAWNS_KEY) + 1;
         data.putInt(SPAWNS_KEY, made);
         spawner.setChanged();

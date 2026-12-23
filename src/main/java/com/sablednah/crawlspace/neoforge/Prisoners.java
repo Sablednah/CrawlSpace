@@ -147,14 +147,14 @@ public final class Prisoners {
      * {@code setInvulnerable}, which 26.3 no longer has: this is the same on
      * every line.
      */
-    public static void onHurt(net.minecraftforge.event.entity.living.LivingAttackEvent e) {
+    public static void onHurt(com.sablednah.crawlspace.fabric.event.LivingAttackEvent e) {
         if (e.getEntity().getTags().contains(TAG)) {
             e.setCanceled(true);
         }
     }
 
     /** Using a prisoner: freed, if the lair's boss is dead. Cancels the villager's own trade screen either way. */
-    public static void onInteract(net.minecraftforge.event.entity.player.PlayerInteractEvent.EntityInteract e) {
+    public static void onInteract(com.sablednah.crawlspace.fabric.event.PlayerInteractEvent.EntityInteract e) {
         if (!(e.getTarget() instanceof Mob prisoner) || !prisoner.getTags().contains(TAG)
                 || !(e.getLevel() instanceof ServerLevel level) || !(e.getEntity() instanceof ServerPlayer player)) {
             return;

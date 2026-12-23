@@ -22,7 +22,7 @@ import net.minecraft.util.RandomSource;
 import net.minecraft.world.Difficulty;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
-import net.minecraftforge.event.entity.living.LivingAttackEvent;
+import com.sablednah.crawlspace.fabric.event.LivingAttackEvent;
 
 /**
  * The dungeon clock (Warhammer Quest's power phase: "the Wizard rolls a 1").

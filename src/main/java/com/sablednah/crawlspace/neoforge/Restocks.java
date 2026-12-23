@@ -171,7 +171,7 @@ public final class Restocks {
                 // see Powers.onSpawnerSpawn) or broken is lit again, its monster set as when it was built.
                 if (now.is(net.minecraft.world.level.block.Blocks.SPAWNER)) {
                     if (level.getBlockEntity(p) instanceof net.minecraft.world.level.block.entity.SpawnerBlockEntity spawner) {
-                        spawner.getPersistentData().remove(Powers.SPAWNS_KEY);
+                        com.sablednah.crawlspace.fabric.Persist.of(spawner).remove(Powers.SPAWNS_KEY);
                         spawner.setChanged();
                     }
                 } else if (now.isAir() || now.is(net.minecraft.world.level.block.Blocks.MOSSY_COBBLESTONE)) {

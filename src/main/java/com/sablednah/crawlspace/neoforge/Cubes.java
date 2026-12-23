@@ -253,7 +253,7 @@ public final class Cubes {
      * blueprint, and whatever it had swallowed nearby is gathered back into it.
      * Without this it would stand frozen where the server stopped.
      */
-    public static void onJoin(net.minecraftforge.event.entity.EntityJoinLevelEvent e) {
+    public static void onJoin(com.sablednah.crawlspace.fabric.event.EntityJoinLevelEvent e) {
         if (!(e.getLevel() instanceof ServerLevel level) || !(e.getEntity() instanceof Slime cube) || !cube.getTags().contains(TAG)
                 || CUBES.containsKey(cube.getUUID())) {
             return;
@@ -291,7 +291,7 @@ public final class Cubes {
     }
 
     /** Things it holds take no harm until it dies. */
-    public static void onHurt(net.minecraftforge.event.entity.living.LivingAttackEvent e) {
+    public static void onHurt(com.sablednah.crawlspace.fabric.event.LivingAttackEvent e) {
         if (e.getEntity().getTags().contains(HELD)) {
             e.setCanceled(true);
         }

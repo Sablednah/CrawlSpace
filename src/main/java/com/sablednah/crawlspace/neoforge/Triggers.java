@@ -26,9 +26,9 @@ import net.minecraft.world.item.Items;
 import net.minecraft.world.level.block.DoorBlock;
 import net.minecraft.world.level.block.LeverBlock;
 import net.minecraft.world.level.block.state.BlockState;
-import net.minecraftforge.event.entity.player.PlayerEvent;
-import net.minecraftforge.event.entity.player.PlayerInteractEvent;
-import net.minecraftforge.event.TickEvent;
+import com.sablednah.crawlspace.fabric.event.PlayerEvent;
+import com.sablednah.crawlspace.fabric.event.PlayerInteractEvent;
+import com.sablednah.crawlspace.fabric.event.PlayerTickEvent;
 
 /**
  * Watches the dungeon's triggers: ordinary blocks and floor tiles, so a lever
@@ -518,7 +518,7 @@ public final class Triggers {
      * free way round it; breaking a decoy says so. Creative players break
      * things as usual.
      */
-    public static void onBreak(net.minecraftforge.event.level.BlockEvent.BreakEvent e) {
+    public static void onBreak(com.sablednah.crawlspace.fabric.event.BlockEvent.BreakEvent e) {
         if (!(e.getLevel() instanceof ServerLevel level) || !(e.getPlayer() instanceof ServerPlayer player)
                 || player.isCreative() || !isTrapBlock(e.getState())) {
             return;
@@ -544,8 +544,8 @@ public final class Triggers {
         attempt(level, player, t, pos);
     }
 
-    public static void onTick(TickEvent.PlayerTickEvent e) {
-        if (e.phase != TickEvent.Phase.END || !(e.player instanceof ServerPlayer player) || player.isSpectator() || player.tickCount % 2 != 0) {
+    public static void onTick(PlayerTickEvent.Post e) {
+        if (!(e.getEntity() instanceof ServerPlayer player) || player.isSpectator() || player.tickCount % 2 != 0) {
             return;
         }
         ServerLevel level = (ServerLevel) player.level();
@@ -799,7 +799,7 @@ public final class Triggers {
      * death before anyone arrived). Generated dungeons get the same through
      * their structure's spawn_overrides. Spawners are untouched.
      */
-    public static void onSpawnCheck(net.minecraftforge.event.entity.living.MobSpawnEvent.SpawnPlacementCheck e) {
+    public static void onSpawnCheck(com.sablednah.crawlspace.fabric.event.MobSpawnEvent.SpawnPlacementCheck e) {
         if (e.getSpawnType() != net.minecraft.world.entity.MobSpawnType.NATURAL
                 || e.getEntityType().getCategory() != net.minecraft.world.entity.MobCategory.MONSTER) {
             return;
@@ -807,7 +807,7 @@ public final class Triggers {
         ServerLevel level = e.getLevel().getLevel();
         for (Site s : CrawlState.of(level).built()) {
             if (s.contains(e.getPos())) {
-                e.setResult(net.minecraftforge.eventbus.api.Event.Result.DENY);
+                e.setResult(com.sablednah.crawlspace.fabric.event.Result.DENY);
                 return;
             }
         }
@@ -911,7 +911,7 @@ public final class Triggers {
      * fall through to the End. Players never get this far; the tick above
      * moves them first.
      */
-    public static void onTravel(net.minecraftforge.event.entity.EntityTravelToDimensionEvent e) {
+    public static void onTravel(com.sablednah.crawlspace.fabric.event.EntityTravelToDimensionEvent e) {
         if (e.getDimension() != net.minecraft.world.level.Level.END || !(e.getEntity().level() instanceof ServerLevel level)) {
             return;
         }

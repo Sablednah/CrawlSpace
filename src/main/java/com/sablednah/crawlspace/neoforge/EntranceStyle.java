@@ -32,9 +32,9 @@ public final class EntranceStyle {
                 String s = e.getAsString();
                 if (s.startsWith("#")) {
                     tags.add(net.minecraft.tags.TagKey.create(net.minecraft.core.registries.Registries.BIOME,
-                            net.minecraft.resources.ResourceLocation.parse(s.substring(1))));
+                            new net.minecraft.resources.ResourceLocation(s.substring(1))));
                 } else {
-                    ids.add(net.minecraft.resources.ResourceLocation.parse(s));
+                    ids.add(new net.minecraft.resources.ResourceLocation(s));
                 }
             }
             out.add(new Claim(style, ids, tags));

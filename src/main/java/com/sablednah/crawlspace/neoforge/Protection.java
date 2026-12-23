@@ -18,12 +18,12 @@ import net.minecraft.world.entity.ai.attributes.AttributeInstance;
 import net.minecraft.world.entity.ai.attributes.AttributeModifier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.level.block.state.BlockState;
-import net.minecraftforge.common.util.FakePlayer;
-import net.minecraftforge.event.entity.player.PlayerEvent;
-import net.minecraftforge.event.entity.player.PlayerInteractEvent;
-import net.minecraftforge.event.level.BlockEvent;
-import net.minecraftforge.event.level.ExplosionEvent;
-import net.minecraftforge.event.level.PistonEvent;
+import net.fabricmc.fabric.api.entity.FakePlayer;
+import com.sablednah.crawlspace.fabric.event.PlayerEvent;
+import com.sablednah.crawlspace.fabric.event.PlayerInteractEvent;
+import com.sablednah.crawlspace.fabric.event.BlockEvent;
+import com.sablednah.crawlspace.fabric.event.ExplosionEvent;
+import com.sablednah.crawlspace.fabric.event.PistonEvent;
 
 /**
  * Keeps a dungeon's shell whole ({@link Part#shell()}), so the way down is
@@ -234,7 +234,7 @@ public final class Protection {
     }
 
     private static boolean inReach(ServerPlayer player, BlockPos pos) {
-        double reach = player.getBlockReach() + 1.0;
+        double reach = (player.isCreative() ? 5.0 : 4.5) + 1.0;
         return player.getEyePosition().distanceToSqr(net.minecraft.world.phys.Vec3.atCenterOf(pos)) <= reach * reach;
     }
 
@@ -326,7 +326,16 @@ public final class Protection {
             return;
         }
         net.minecraft.world.level.block.piston.PistonStructureResolver r = e.getStructureHelper();
-        if (r == null || !r.resolve()) {
+        if (r == null) {
+            return;
+        }
+        if (!r.resolve()) {
+            // Nothing to push; or a sticky piston about to pull, which never resolves here: its own head is still
+            // out, in the way, and vanilla takes that in before it works out what comes with it.
+            if (level.getBlockState(e.getPos()).is(net.minecraft.world.level.block.Blocks.STICKY_PISTON)
+                    && pulls(level, site, e.getPos().relative(e.getDirection(), 2))) {
+                e.setCanceled(true);
+            }
             return;
         }
         for (BlockPos p : r.getToPush()) {
@@ -341,6 +350,27 @@ public final class Protection {
                 return;
             }
         }
+    }
+
+    /** Whether a sticky piston pulling on {@code first} would bring any shell with it, itself or stuck to slime or honey. */
+    private static boolean pulls(ServerLevel level, Site site, BlockPos first) {
+        java.util.Deque<BlockPos> next = new java.util.ArrayDeque<>(java.util.List.of(first));
+        java.util.Set<BlockPos> seen = new java.util.HashSet<>(next);
+        while (!next.isEmpty() && seen.size() < 100) { // a piston moves twelve at most
+            BlockPos p = next.poll();
+            if (isProtected(level, site, p)) {
+                return true;
+            }
+            BlockState s = level.getBlockState(p);
+            if (s.is(net.minecraft.world.level.block.Blocks.SLIME_BLOCK) || s.is(net.minecraft.world.level.block.Blocks.HONEY_BLOCK)) {
+                for (net.minecraft.core.Direction d : net.minecraft.core.Direction.values()) {
+                    if (seen.add(p.relative(d))) {
+                        next.add(p.relative(d));
+                    }
+                }
+            }
+        }
+        return false;
     }
 
     /**

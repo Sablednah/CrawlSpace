@@ -242,7 +242,7 @@ public final class ObjectiveRooms {
      * in lava it floats there long enough to be seen to go in. An ordinary item
      * burned up within a tick, before the once-a-second check could find it.
      */
-    public static void onItemJoin(net.minecraftforge.event.entity.EntityJoinLevelEvent e) {
+    public static void onItemJoin(com.sablednah.crawlspace.fabric.event.EntityJoinLevelEvent e) {
         if (e.getEntity() instanceof ItemEntity item && flag(item.getItem(), RELIC)) {
             item.setInvulnerable(true);
         }
@@ -438,7 +438,7 @@ public final class ObjectiveRooms {
     }
 
     /** Striking the pit's guardian rouses it; the channelling shaman can be struck. */
-    public static void onHurt(net.minecraftforge.event.entity.living.LivingAttackEvent e) {
+    public static void onHurt(com.sablednah.crawlspace.fabric.event.LivingAttackEvent e) {
         if (e.getEntity() instanceof Mob m && m.getTags().contains(FOE) && m.isNoAi() && m.getType() == EntityType.ZOMBIE
                 && m.level() instanceof ServerLevel level) {
             ServerPlayer p = e.getSource().getEntity() instanceof ServerPlayer sp ? sp : null;
@@ -667,7 +667,7 @@ public final class ObjectiveRooms {
     }
 
     /** Breaking a fountain's corrupted stone: it costs, and the fourth completes the job. */
-    public static void onBreak(net.minecraftforge.event.level.BlockEvent.BreakEvent e) {
+    public static void onBreak(com.sablednah.crawlspace.fabric.event.BlockEvent.BreakEvent e) {
         if (!(e.getLevel() instanceof ServerLevel level) || !(e.getPlayer() instanceof ServerPlayer player)) {
             return;
         }

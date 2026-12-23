@@ -53,7 +53,7 @@ public final class Heroic {
     }
 
     /** Using an item: a replay tablet, read inside a dungeon. */
-    public static void onUseItem(net.minecraftforge.event.entity.player.PlayerInteractEvent.RightClickItem e) {
+    public static void onUseItem(com.sablednah.crawlspace.fabric.event.PlayerInteractEvent.RightClickItem e) {
         if (!(e.getLevel() instanceof ServerLevel level) || !(e.getEntity() instanceof ServerPlayer player)) {
             return;
         }
@@ -118,7 +118,7 @@ public final class Heroic {
     }
 
     /** Twice the experience from a dungeon monster, with the XP boon. */
-    public static void onExperience(net.minecraftforge.event.entity.living.LivingExperienceDropEvent e) {
+    public static void onExperience(com.sablednah.crawlspace.fabric.event.LivingExperienceDropEvent e) {
         if (e.getEntity().getTags().contains(Powers.NOXP)) {
             e.setDroppedExperience(0); // a numbered monster killed out of order
             return;
