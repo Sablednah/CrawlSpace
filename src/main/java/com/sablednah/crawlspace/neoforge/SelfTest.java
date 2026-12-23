@@ -612,15 +612,19 @@ public final class SelfTest {
             clearMobs();
         });
         step("experience", () -> {
-            kill(mob(EntityType.ZOMBIE, stand, Bestiary.KIN));
-            int plain = xp();
+            int plain = 0;
+            for (int k = 0; k < 20 && plain != 5; k++) { // five comes as 3, 1 and 1, and vanilla may merge the ones: xp() then sees 4
+                clearMobs();
+                kill(mob(EntityType.ZOMBIE, stand, Bestiary.KIN));
+                plain = xp();
+            }
             clearMobs();
             CrawlState.of(level).put("traits:" + o.asLong(), "XP:TOUGH");
             kill(mob(EntityType.ZOMBIE, stand, Bestiary.KIN));
             int twice = xp();
             CrawlState.of(level).put("traits:" + o.asLong(), "");
             clearMobs();
-            check("a heroic run doubles experience: " + plain + " to " + twice, plain > 0 && twice == 2 * plain);
+            check("a heroic run doubles experience: " + plain + " to " + twice, plain == 5 && twice == 10);
         });
         step("slimes", () -> {
             check("a cube does not split", split(Cubes.TAG) == 0);
