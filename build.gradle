@@ -92,7 +92,7 @@ tasks.register('runSelfTest', net.fabricmc.loom.task.prod.ServerProductionRunTas
         new File(dir, 'eula.txt').text = 'eula=true\n'
         new File(dir, 'server.properties').text = "online-mode=false\nlevel-seed=crawlspace\nview-distance=6\nsimulation-distance=6\nspawn-protection=0\nmax-tick-time=-1\nserver-ip=127.0.0.1\n"
         project.copy {
-            from 'examples/apocalypse'
+            from 'src/test/selftest-pack'
             into new File(dir, 'world/datapacks/apocalypse')
         }
     }
