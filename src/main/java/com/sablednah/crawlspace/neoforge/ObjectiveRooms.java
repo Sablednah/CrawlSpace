@@ -428,7 +428,7 @@ public final class ObjectiveRooms {
     }
 
     /** Striking the pit's guardian rouses it; the channelling shaman can be struck. */
-    public static void onHurt(net.neoforged.neoforge.event.entity.living.LivingIncomingDamageEvent e) {
+    public static void onHurt(com.sablednah.crawlspace.fabric.event.LivingIncomingDamageEvent e) {
         if (e.getEntity() instanceof Mob m && m.entityTags().contains(FOE) && m.isNoAi() && m.getType() == EntityType.ZOMBIE
                 && m.level() instanceof ServerLevel level) {
             ServerPlayer p = e.getSource().getEntity() instanceof ServerPlayer sp ? sp : null;
@@ -657,7 +657,7 @@ public final class ObjectiveRooms {
     }
 
     /** Breaking a fountain's corrupted stone: it costs, and the fourth completes the job. */
-    public static void onBreak(net.neoforged.neoforge.event.level.block.BreakBlockEvent e) {
+    public static void onBreak(com.sablednah.crawlspace.fabric.event.BlockEvent.BreakEvent e) {
         if (!(e.getLevel() instanceof ServerLevel level) || !(e.getPlayer() instanceof ServerPlayer player)) {
             return;
         }

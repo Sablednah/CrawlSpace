@@ -85,7 +85,7 @@ public final class CrawlCommands {
                 .then(Commands.literal("useitem").executes(ctx -> {
                     // Using what is in your hand, through the same handler a real use reaches (a replay tablet).
                     ServerPlayer p = ctx.getSource().getPlayerOrException();
-                    var event = new net.neoforged.neoforge.event.entity.player.PlayerInteractEvent.RightClickItem(p,
+                    var event = new com.sablednah.crawlspace.fabric.event.PlayerInteractEvent.RightClickItem(p,
                             net.minecraft.world.InteractionHand.MAIN_HAND);
                     Heroic.onUseItem(event);
                     say(ctx.getSource(), event.isCanceled() ? "Used: the dungeon took it." : "Used: nothing of the dungeon's answered.");
@@ -109,7 +109,7 @@ public final class CrawlCommands {
                             // what a click does without aiming one from a script.
                             ServerPlayer p = ctx.getSource().getPlayerOrException();
                             net.minecraft.core.BlockPos at = net.minecraft.commands.arguments.coordinates.BlockPosArgument.getLoadedBlockPos(ctx, "pos");
-                            var event = new net.neoforged.neoforge.event.entity.player.PlayerInteractEvent.RightClickBlock(p,
+                            var event = new com.sablednah.crawlspace.fabric.event.PlayerInteractEvent.RightClickBlock(p,
                                     net.minecraft.world.InteractionHand.MAIN_HAND, at, new net.minecraft.world.phys.BlockHitResult(
                                             net.minecraft.world.phys.Vec3.atCenterOf(at), net.minecraft.core.Direction.UP, at, false));
                             Triggers.onUse(event);
