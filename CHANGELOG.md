@@ -1,6 +1,6 @@
 # Changelog
 
-## 1.3.0 — not released yet
+## 1.3.0 — 2026-12-24
 
 - **Fabric.** Every Minecraft version CrawlSpace supports now has a Fabric jar beside its NeoForge or Forge one: 1.20.1, 1.21.1, 1.21.11, 26.1.2, 26.2 and 26.3. The files end in `-fabric.jar`. The server needs Fabric API and Forge Config API Port; vanilla clients can still join with nothing installed. The dungeons, commands, config and datapacks are the same.
 - **Minecraft 1.21.1**, on NeoForge and Fabric. The same dungeons, with chiseled bookshelves where later versions have shelves.
