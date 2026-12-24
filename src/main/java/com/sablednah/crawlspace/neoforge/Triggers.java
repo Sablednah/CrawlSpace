@@ -26,9 +26,9 @@ import net.minecraft.world.item.Items;
 import net.minecraft.world.level.block.DoorBlock;
 import net.minecraft.world.level.block.LeverBlock;
 import net.minecraft.world.level.block.state.BlockState;
-import net.neoforged.neoforge.event.entity.player.PlayerEvent;
-import net.neoforged.neoforge.event.entity.player.PlayerInteractEvent;
-import net.neoforged.neoforge.event.tick.PlayerTickEvent;
+import com.sablednah.crawlspace.fabric.event.PlayerEvent;
+import com.sablednah.crawlspace.fabric.event.PlayerInteractEvent;
+import com.sablednah.crawlspace.fabric.event.PlayerTickEvent;
 
 /**
  * Watches the dungeon's triggers: ordinary blocks and floor tiles, so a lever
@@ -518,7 +518,7 @@ public final class Triggers {
      * free way round it; breaking a decoy says so. Creative players break
      * things as usual.
      */
-    public static void onBreak(net.neoforged.neoforge.event.level.BlockEvent.BreakEvent e) {
+    public static void onBreak(com.sablednah.crawlspace.fabric.event.BlockEvent.BreakEvent e) {
         if (!(e.getLevel() instanceof ServerLevel level) || !(e.getPlayer() instanceof ServerPlayer player)
                 || player.isCreative() || !isTrapBlock(e.getState())) {
             return;
@@ -799,7 +799,7 @@ public final class Triggers {
      * death before anyone arrived). Generated dungeons get the same through
      * their structure's spawn_overrides. Spawners are untouched.
      */
-    public static void onSpawnCheck(net.neoforged.neoforge.event.entity.living.MobSpawnEvent.SpawnPlacementCheck e) {
+    public static void onSpawnCheck(com.sablednah.crawlspace.fabric.event.MobSpawnEvent.SpawnPlacementCheck e) {
         if (e.getSpawnType() != net.minecraft.world.entity.MobSpawnType.NATURAL
                 || e.getEntityType().getCategory() != net.minecraft.world.entity.MobCategory.MONSTER) {
             return;
@@ -807,7 +807,7 @@ public final class Triggers {
         ServerLevel level = e.getLevel().getLevel();
         for (Site s : CrawlState.of(level).built()) {
             if (s.contains(e.getPos())) {
-                e.setResult(net.neoforged.neoforge.event.entity.living.MobSpawnEvent.SpawnPlacementCheck.Result.FAIL);
+                e.setResult(com.sablednah.crawlspace.fabric.event.MobSpawnEvent.SpawnPlacementCheck.Result.FAIL);
                 return;
             }
         }
@@ -911,7 +911,7 @@ public final class Triggers {
      * fall through to the End. Players never get this far; the tick above
      * moves them first.
      */
-    public static void onTravel(net.neoforged.neoforge.event.entity.EntityTravelToDimensionEvent e) {
+    public static void onTravel(com.sablednah.crawlspace.fabric.event.EntityTravelToDimensionEvent e) {
         if (e.getDimension() != net.minecraft.world.level.Level.END || !(e.getEntity().level() instanceof ServerLevel level)) {
             return;
         }

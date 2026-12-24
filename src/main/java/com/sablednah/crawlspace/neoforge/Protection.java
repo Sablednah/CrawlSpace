@@ -18,12 +18,12 @@ import net.minecraft.world.entity.ai.attributes.AttributeInstance;
 import net.minecraft.world.entity.ai.attributes.AttributeModifier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.level.block.state.BlockState;
-import net.neoforged.neoforge.common.util.FakePlayer;
-import net.neoforged.neoforge.event.entity.player.PlayerEvent;
-import net.neoforged.neoforge.event.entity.player.PlayerInteractEvent;
-import net.neoforged.neoforge.event.level.BlockEvent;
-import net.neoforged.neoforge.event.level.ExplosionEvent;
-import net.neoforged.neoforge.event.level.PistonEvent;
+import net.fabricmc.fabric.api.entity.FakePlayer;
+import com.sablednah.crawlspace.fabric.event.PlayerEvent;
+import com.sablednah.crawlspace.fabric.event.PlayerInteractEvent;
+import com.sablednah.crawlspace.fabric.event.BlockEvent;
+import com.sablednah.crawlspace.fabric.event.ExplosionEvent;
+import com.sablednah.crawlspace.fabric.event.PistonEvent;
 
 /**
  * Keeps a dungeon's shell whole ({@link Part#shell()}), so the way down is

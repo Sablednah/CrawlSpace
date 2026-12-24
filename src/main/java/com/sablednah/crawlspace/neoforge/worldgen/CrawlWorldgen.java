@@ -2,13 +2,14 @@ package com.sablednah.crawlspace.neoforge.worldgen;
 
 import com.sablednah.crawlspace.CrawlSpace;
 
-import net.minecraft.core.registries.Registries;
+import java.util.function.Supplier;
+
+import net.minecraft.core.Registry;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.level.levelgen.structure.StructureType;
 import net.minecraft.world.level.levelgen.structure.pieces.StructurePieceType;
 import net.minecraft.world.level.levelgen.structure.placement.StructurePlacementType;
-import net.neoforged.bus.api.IEventBus;
-import net.neoforged.neoforge.registries.DeferredHolder;
-import net.neoforged.neoforge.registries.DeferredRegister;
 
 /**
  * The three registry entries worldgen needs. The structure, its set and its
@@ -16,26 +17,25 @@ import net.neoforged.neoforge.registries.DeferredRegister;
  */
 public final class CrawlWorldgen {
 
-    private static final DeferredRegister<StructureType<?>> TYPES =
-            DeferredRegister.create(Registries.STRUCTURE_TYPE, CrawlSpace.MODID);
-    private static final DeferredRegister<StructurePieceType> PIECES =
-            DeferredRegister.create(Registries.STRUCTURE_PIECE, CrawlSpace.MODID);
-    private static final DeferredRegister<StructurePlacementType<?>> PLACEMENTS =
-            DeferredRegister.create(Registries.STRUCTURE_PLACEMENT, CrawlSpace.MODID);
+    private static final StructureType<DungeonStructure> TYPE = () -> DungeonStructure.CODEC;
+    private static final StructurePieceType PIECE = (StructurePieceType.ContextlessType) DungeonPiece::new;
+    private static final StructurePlacementType<ConfiguredSpread> PLACEMENT = () -> ConfiguredSpread.CODEC;
 
-    public static final DeferredHolder<StructureType<?>, StructureType<DungeonStructure>> DUNGEON =
-            TYPES.register("dungeon", () -> () -> DungeonStructure.CODEC);
-    public static final DeferredHolder<StructurePieceType, StructurePieceType> DUNGEON_PIECE =
-            PIECES.register("dungeon", () -> (StructurePieceType.ContextlessType) DungeonPiece::new);
-    public static final DeferredHolder<StructurePlacementType<?>, StructurePlacementType<ConfiguredSpread>> CONFIGURED_SPREAD =
-            PLACEMENTS.register("configured_spread", () -> () -> ConfiguredSpread.CODEC);
+    // Suppliers, so that everything using them reads as it does on NeoForge, where they are deferred holders.
+    public static final Supplier<StructureType<DungeonStructure>> DUNGEON = () -> TYPE;
+    public static final Supplier<StructurePieceType> DUNGEON_PIECE = () -> PIECE;
+    public static final Supplier<StructurePlacementType<ConfiguredSpread>> CONFIGURED_SPREAD = () -> PLACEMENT;
 
     private CrawlWorldgen() {
     }
 
-    public static void register(IEventBus modBus) {
-        TYPES.register(modBus);
-        PIECES.register(modBus);
-        PLACEMENTS.register(modBus);
+    public static void register() {
+        Registry.register(BuiltInRegistries.STRUCTURE_TYPE, id("dungeon"), TYPE);
+        Registry.register(BuiltInRegistries.STRUCTURE_PIECE, id("dungeon"), PIECE);
+        Registry.register(BuiltInRegistries.STRUCTURE_PLACEMENT, id("configured_spread"), PLACEMENT);
+    }
+
+    private static ResourceLocation id(String name) {
+        return ResourceLocation.fromNamespaceAndPath(CrawlSpace.MODID, name);
     }
 }

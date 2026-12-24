@@ -1,16 +1,12 @@
+// CrawlSpace on FABRIC. Loom with Mojang's official mappings, so names in the source are the NeoForge
+// line's own. What differs is the loader layer: the fabric package, and scripts/port26/fixfabric.py on main.
 plugins {
+    id 'fabric-loom' version "${loom_version}"
     id 'java-library'
-    id 'net.neoforged.moddev' version '2.0.141'
-    id 'idea'
 }
 
-tasks.named('wrapper', Wrapper).configure {
-    distributionType = Wrapper.DistributionType.BIN
-}
-
-// The +mc tag, so jars for different Minecraft versions are never confused
-// (same convention as LegendQuest and Standards).
-version = "${mod_version}+mc${minecraft_version}"
+// The jar names its Minecraft version AND its loader: 1.3.0+mc1.21.1-fabric beside the NeoForge 1.3.0+mc1.21.1.
+version = "${mod_version}+mc${minecraft_version}-fabric"
 group = mod_group_id
 
 base {
@@ -19,41 +15,41 @@ base {
 
 java.toolchain.languageVersion = JavaLanguageVersion.of(21)
 
-neoForge {
-    version = project.neo_version
+repositories {
+    maven { name = 'Fuzs'; url = 'https://raw.githubusercontent.com/Fuzss/modresources/main/maven/' }
+}
 
+loom {
+    accessWidenerPath = file('src/main/resources/crawlspace.accesswidener')
     runs {
-        client {
-            client()
+        server {
+            runDir = 'run'
+            programArgs '--nogui', '--port', project.dev_server_port
         }
-        // A second client that joins the dev server by itself, like
-        // LegendQuest's TestBuddy. Port 25587 is CrawlSpace's.
+        client { runDir = 'runClient' }
+        // A second client that joins the dev server by itself, as on the NeoForge line.
         clientBuddy {
             client()
-            programArguments.addAll '--username', 'TestBuddy', '--quickPlayMultiplayer', '127.0.0.1:25587'
-            gameDirectory = file('runBuddy')
-        }
-        server {
-            server()
-            programArgument '--nogui'
-        }
-        configureEach {
-            logLevel = org.slf4j.event.Level.INFO
-        }
-    }
-
-    mods {
-        "${mod_id}" {
-            sourceSet(sourceSets.main)
+            runDir = 'runBuddy'
+            programArgs '--username', 'TestBuddy', '--quickPlayMultiplayer', "127.0.0.1:${project.dev_server_port}"
         }
     }
 }
 
-repositories {
-    mavenCentral()
+configurations {
+    prodRuntimeMods { transitive = false }
 }
 
 dependencies {
+    minecraft "com.mojang:minecraft:${minecraft_version}"
+    mappings loom.officialMojangMappings()
+    modImplementation "net.fabricmc:fabric-loader:${fabric_loader_version}"
+    modImplementation "net.fabricmc.fabric-api:fabric-api:${fabric_api_version}"
+    // Required on Fabric and not bundled: a widely installed library, and two nested copies are a version fight.
+    modImplementation "fuzs.forgeconfigapiport:forgeconfigapiport-fabric:${forge_config_api_port_version}"
+    prodRuntimeMods "net.fabricmc.fabric-api:fabric-api:${fabric_api_version}"
+    prodRuntimeMods "fuzs.forgeconfigapiport:forgeconfigapiport-fabric:${forge_config_api_port_version}"
+
     testImplementation platform('org.junit:junit-bom:5.11.4')
     testImplementation 'org.junit.jupiter:junit-jupiter'
     testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
@@ -74,27 +70,36 @@ test {
     }
 }
 
-var generateModMetadata = tasks.register("generateModMetadata", ProcessResources) {
-    var replaceProperties = [
-            minecraft_version      : minecraft_version,
-            minecraft_version_range: minecraft_version_range,
-            neo_version            : neo_version,
-            neo_version_range      : neo_version_range,
-            loader_version_range   : loader_version_range,
-            mod_id                 : mod_id,
-            mod_name               : mod_name,
-            mod_license            : mod_license,
-            mod_version            : mod_version,
-            mod_authors            : mod_authors,
-            mod_description        : mod_description,
-    ]
-    inputs.properties replaceProperties
-    expand replaceProperties
-    from "src/main/templates"
-    into "build/generated/sources/modMetadata"
+processResources {
+    var props = [mod_id: mod_id, mod_name: mod_name, mod_version: mod_version,
+                 mod_description: mod_description, mod_license: mod_license,
+                 fabric_minecraft_version_range: fabric_minecraft_version_range,
+                 forge_config_api_port_range: forge_config_api_port_range]
+    inputs.properties props
+    filesMatching('fabric.mod.json') { expand props }
 }
-sourceSets.main.resources.srcDir generateModMetadata
-neoForge.ideSyncTask generateModMetadata
+
+// The self-test against the SHIPPED jar on a real Fabric server: ./gradlew runSelfTest
+// A mixin target that exists only under development names passes runServer and fails here.
+tasks.register('runSelfTest', net.fabricmc.loom.task.prod.ServerProductionRunTask) {
+    // -PselftestDir=... gives a second run at the same time its own world.
+    runDir = file(project.findProperty('selftestDir') ?: 'run/selftest')
+    // A new world every time, with a datapack in it, so that worldgen and the reload listener are tested too.
+    doFirst {
+        var dir = runDir.get().asFile
+        project.delete(new File(dir, 'world'), new File(dir, 'config'))
+        dir.mkdirs()
+        new File(dir, 'eula.txt').text = 'eula=true\n'
+        new File(dir, 'server.properties').text = "online-mode=false\nlevel-seed=crawlspace\nview-distance=6\nsimulation-distance=6\nspawn-protection=0\nmax-tick-time=-1\nserver-ip=127.0.0.1\n"
+        project.copy {
+            from 'src/test/selftest-pack'
+            into new File(dir, 'world/datapacks/apocalypse')
+        }
+    }
+    mods.from(configurations.prodRuntimeMods)
+    jvmArgs.add('-Dcrawlspace.selftest=true')
+    programArgs.addAll('--nogui', '--port', '0') // any free port, so two lines can be tested at once
+}
 
 tasks.withType(JavaCompile).configureEach {
     options.encoding = 'UTF-8'

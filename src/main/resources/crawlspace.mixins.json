@@ -1,0 +1,26 @@
+{
+  "required": true,
+  "minVersion": "0.8.5",
+  "package": "com.sablednah.crawlspace.mixin",
+  "compatibilityLevel": "JAVA_21",
+  "mixins": [
+    "BaseSpawnerMixin",
+    "BlockItemMixin",
+    "EntityTeleportMixin",
+    "GameRulesMixin",
+    "LivingEntityMixin",
+    "MobTargetMixin",
+    "PistonBaseBlockMixin",
+    "PlayerTickMixin",
+    "ExplosionMixin",
+    "ServerLevelTickMixin",
+    "ServerPlayerGameModeMixin",
+    "ServerPlayerTeleportMixin",
+    "SlimeMixin",
+    "SpawnPlacementsMixin",
+    "StartAttackingMixin"
+  ],
+  "injectors": {
+    "defaultRequire": 1
+  }
+}
