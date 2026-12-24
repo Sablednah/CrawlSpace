@@ -9,7 +9,7 @@ import com.sablednah.crawlspace.neoforge.worldgen.DungeonPiece;
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.Registries;
-import net.minecraft.resources.Identifier;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.ChunkPos;
@@ -39,7 +39,7 @@ import net.neoforged.neoforge.event.level.ChunkEvent;
 public final class Restamp {
 
     private static final ResourceKey<Structure> DUNGEON = ResourceKey.create(Registries.STRUCTURE,
-            Identifier.fromNamespaceAndPath(CrawlSpace.MODID, "dungeon"));
+            ResourceLocation.fromNamespaceAndPath(CrawlSpace.MODID, "dungeon"));
 
     /** @param tries how many ticks it has waited for its dungeon's plan */
     private record Pending(ResourceKey<Level> dimension, ChunkPos chunk, int tries) {
@@ -106,7 +106,7 @@ public final class Restamp {
 
     /** Puts a chunk right; false if a dungeon in it has no plan built yet, so the chunk should wait. */
     private static boolean stamp(ServerLevel level, ChunkPos chunk) {
-        Structure structure = level.registryAccess().lookupOrThrow(Registries.STRUCTURE).getValue(DUNGEON);
+        Structure structure = level.registryAccess().registryOrThrow(Registries.STRUCTURE).get(DUNGEON);
         if (structure == null) {
             return true;
         }

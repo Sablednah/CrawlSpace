@@ -58,7 +58,7 @@ public final class Tokens {
         if (data == null) {
             return null;
         }
-        String id = data.copyTag().getStringOr(TAG, "");
+        String id = data.copyTag().getString(TAG);
         return id.isEmpty() ? null : id;
     }
 
@@ -70,7 +70,7 @@ public final class Tokens {
         Site site = Dungeons.at(level, mob.blockPosition()).orElse(null);
         int li = site == null ? -1 : Arrivals.levelAt(site, mob.blockPosition());
         if (li >= 0) {
-            mob.spawnAtLocation(level, make(site, li));
+            mob.spawnAtLocation(make(site, li));
         }
     }
 

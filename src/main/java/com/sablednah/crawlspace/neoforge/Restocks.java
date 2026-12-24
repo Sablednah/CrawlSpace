@@ -212,6 +212,6 @@ public final class Restocks {
         state.put(key, Integer.toString(epoch));
         chest.clearContent();
         chest.setLootTable(net.minecraft.resources.ResourceKey.create(net.minecraft.core.registries.Registries.LOOT_TABLE,
-                net.minecraft.resources.Identifier.parse(table)), level.getRandom().nextLong());
+                net.minecraft.resources.ResourceLocation.parse(table)), level.getRandom().nextLong());
     }
 }

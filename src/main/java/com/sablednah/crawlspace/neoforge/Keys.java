@@ -50,7 +50,7 @@ public final class Keys {
         if (data == null) {
             return null;
         }
-        String id = data.copyTag().getStringOr(TAG, "");
+        String id = data.copyTag().getString(TAG);
         return id.isEmpty() ? null : id;
     }
 

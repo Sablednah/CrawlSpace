@@ -1,5 +1,6 @@
 package com.sablednah.crawlspace.neoforge;
 
+import com.sablednah.crawlspace.CrawlSpace;
 import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
@@ -12,7 +13,6 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.saveddata.SavedData;
-import net.minecraft.world.level.saveddata.SavedDataType;
 
 /**
  * What CrawlSpace remembers about one world: which triggers have fired (so a
@@ -35,7 +35,21 @@ public final class CrawlState extends SavedData {
         return s;
     }));
 
-    private static final SavedDataType<CrawlState> TYPE = new SavedDataType<>("crawlspace", CrawlState::new, CODEC);
+    /** 1.21.1: saved data is NBT in and out; the codec above does both, so the file is the same as later lines'. */
+    private static final SavedData.Factory<CrawlState> TYPE = new SavedData.Factory<>(CrawlState::new, CrawlState::load, null);
+
+    private static CrawlState load(CompoundTag tag, net.minecraft.core.HolderLookup.Provider registries) {
+        return CODEC.parse(net.minecraft.nbt.NbtOps.INSTANCE, tag)
+                .resultOrPartial(e -> CrawlSpace.LOGGER.error("CrawlSpace: saved state not read: {}", e)).orElseGet(CrawlState::new);
+    }
+
+    @Override
+    public CompoundTag save(CompoundTag tag, net.minecraft.core.HolderLookup.Provider registries) {
+        CODEC.encodeStart(net.minecraft.nbt.NbtOps.INSTANCE, this)
+                .resultOrPartial(e -> CrawlSpace.LOGGER.error("CrawlSpace: state not saved: {}", e))
+                .ifPresent(t -> tag.merge((CompoundTag) t));
+        return tag;
+    }
 
     private final Set<Long> fired = new HashSet<>();
     private final List<Site> built = new ArrayList<>();
@@ -43,7 +57,7 @@ public final class CrawlState extends SavedData {
     private final java.util.Map<String, String> values = new java.util.HashMap<>();
 
     public static CrawlState of(ServerLevel level) {
-        return level.getDataStorage().computeIfAbsent(TYPE);
+        return level.getDataStorage().computeIfAbsent(TYPE, "crawlspace");
     }
 
     public boolean hasFired(BlockPos pos) {

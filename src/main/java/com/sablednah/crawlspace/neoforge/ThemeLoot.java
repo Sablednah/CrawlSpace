@@ -6,7 +6,7 @@ import java.util.Map;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 
-import net.minecraft.resources.Identifier;
+import net.minecraft.resources.ResourceLocation;
 
 /**
  * Which loot tables a theme's containers roll, from its "loot":
@@ -72,7 +72,7 @@ final class ThemeLoot {
     }
 
     private static String id(String s, String where) {
-        Identifier id = Identifier.tryParse(s);
+        ResourceLocation id = ResourceLocation.tryParse(s);
         if (id == null) {
             ThemeData.LOG.warn("CrawlSpace {}: '{}' is not a loot table id", where, s);
             return null;

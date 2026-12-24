@@ -19,8 +19,8 @@ import net.minecraft.world.InteractionResult;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.AreaEffectCloud;
-import net.minecraft.world.entity.projectile.arrow.AbstractArrow;
-import net.minecraft.world.entity.projectile.arrow.Arrow;
+import net.minecraft.world.entity.projectile.AbstractArrow;
+import net.minecraft.world.entity.projectile.Arrow;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.block.DoorBlock;
@@ -389,7 +389,7 @@ public final class Triggers {
             case ROCKFALL -> rockfall(level, player);
             case FROST -> {
                 player.setTicksFrozen(player.getTicksRequiredToFreeze() + 160);
-                player.addEffect(new MobEffectInstance(MobEffects.SLOWNESS, 100, 1));
+                player.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 100, 1));
                 level.sendParticles(net.minecraft.core.particles.ParticleTypes.SNOWFLAKE, player.getX(), player.getY() + 1, player.getZ(),
                         60, 1.2, 0.8, 1.2, 0.02);
                 level.playSound(null, player.blockPosition(), SoundEvents.POWDER_SNOW_STEP, SoundSource.BLOCKS, 1.5f, 0.6f);
@@ -472,7 +472,7 @@ public final class Triggers {
                 }
             }
         }
-        player.addEffect(new MobEffectInstance(MobEffects.SLOWNESS, 100, 1));
+        player.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 100, 1));
         level.playSound(null, feet, SoundEvents.SPIDER_AMBIENT, SoundSource.BLOCKS, 1.2f, 0.6f);
         tell(player, "Sticky webs burst from the walls! Cut your way out.");
     }
@@ -677,8 +677,8 @@ public final class Triggers {
         }
     }
 
-    private static final DustParticleOptions RED = new DustParticleOptions(0xD8322A, 0.9f);
-    private static final DustParticleOptions GREEN = new DustParticleOptions(0x3FD24A, 0.9f);
+    private static final DustParticleOptions RED = new DustParticleOptions(net.minecraft.world.phys.Vec3.fromRGB24(0xD8322A).toVector3f(), 0.9f);
+    private static final DustParticleOptions GREEN = new DustParticleOptions(net.minecraft.world.phys.Vec3.fromRGB24(0x3FD24A).toVector3f(), 0.9f);
     /** How near a hint has to be before it shows, in blocks. */
     private static final int HINT_RANGE = 9;
 
@@ -776,16 +776,16 @@ public final class Triggers {
             switch (t.kind()) {
                 case DARTS, GAS, PORTCULLIS_TRAP, ALARM, WEBS, ROCKFALL, FROST, FIRE, SUMMON -> {
                     if (!state.hasFired(p)) {
-                        level.sendParticles(player, RED, false, false, p.getX() + 0.5, p.getY() + 0.1, p.getZ() + 0.5, 3, 0.3, 0.02, 0.3, 0);
+                        level.sendParticles(player, RED, false, p.getX() + 0.5, p.getY() + 0.1, p.getZ() + 0.5, 3, 0.3, 0.02, 0.3, 0);
                     }
                 }
                 case SECRET -> {
                     // One puff per doorway, from its lower block, spilling out of the wall's faces.
                     if (t.targets().length > 0 && t.targets()[0][1] == t.y() && !state.hasFired(p)) {
-                        level.sendParticles(player, GREEN, false, false, p.getX() + 0.5, p.getY() + 1.0, p.getZ() + 0.5, 4, 0.6, 0.6, 0.6, 0);
+                        level.sendParticles(player, GREEN, false, p.getX() + 0.5, p.getY() + 1.0, p.getZ() + 0.5, 4, 0.6, 0.6, 0.6, 0);
                     }
                 }
-                case TREASURE -> level.sendParticles(player, GREEN, false, false, p.getX() + 0.5, p.getY() + 0.6, p.getZ() + 0.5, 3, 0.4, 0.3, 0.4, 0);
+                case TREASURE -> level.sendParticles(player, GREEN, false, p.getX() + 0.5, p.getY() + 0.6, p.getZ() + 0.5, 3, 0.4, 0.3, 0.4, 0);
                 default -> {
                 }
             }
@@ -800,7 +800,7 @@ public final class Triggers {
      * their structure's spawn_overrides. Spawners are untouched.
      */
     public static void onSpawnCheck(net.neoforged.neoforge.event.entity.living.MobSpawnEvent.SpawnPlacementCheck e) {
-        if (e.getSpawnType() != net.minecraft.world.entity.EntitySpawnReason.NATURAL
+        if (e.getSpawnType() != net.minecraft.world.entity.MobSpawnType.NATURAL
                 || e.getEntityType().getCategory() != net.minecraft.world.entity.MobCategory.MONSTER) {
             return;
         }
@@ -868,7 +868,7 @@ public final class Triggers {
         BlockPos to = caught ? safe : o.offset(centre.x(), centre.y(), centre.z());
         player.setDeltaMovement(net.minecraft.world.phys.Vec3.ZERO);
         player.resetFallDistance();
-        player.teleportTo(level, to.getX() + 0.5, to.getY(), to.getZ() + 0.5, java.util.Set.of(), player.getYRot(), player.getXRot(), false);
+        player.teleportTo(level, to.getX() + 0.5, to.getY(), to.getZ() + 0.5, player.getYRot(), player.getXRot());
         level.sendParticles(net.minecraft.core.particles.ParticleTypes.PORTAL, to.getX() + 0.5, to.getY() + 1, to.getZ() + 0.5, 30, 0.3, 0.6, 0.3, 0.2);
         level.playSound(null, to, SoundEvents.ENDERMAN_TELEPORT, SoundSource.PLAYERS, 0.8f, caught ? 1.4f : 0.8f);
         tell(player, caught ? "You catch yourself at the edge of the void."
@@ -1022,7 +1022,7 @@ public final class Triggers {
                 boolean clear = safe != null && safe.closerThan(f, 4)
                         && com.sablednah.crawlspace.api.CrawlSpaceApi.perception().map(q -> q.recovers(p, t.level())).orElse(false);
                 if (clear) {
-                    p.teleportTo(level, safe.getX() + 0.5, safe.getY(), safe.getZ() + 0.5, java.util.Set.of(), p.getYRot(), p.getXRot(), false);
+                    p.teleportTo(level, safe.getX() + 0.5, safe.getY(), safe.getZ() + 0.5, p.getYRot(), p.getXRot());
                     tell(p, "You leap clear as the floor falls away!");
                 } else {
                     tell(p, "The floor gives way!");

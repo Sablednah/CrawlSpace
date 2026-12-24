@@ -10,12 +10,12 @@ import com.sablednah.crawlspace.build.Trigger;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
-import net.minecraft.resources.Identifier;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.BossEvent;
 import net.minecraft.world.entity.Entity;
-import net.minecraft.world.entity.EntitySpawnReason;
+import net.minecraft.world.entity.MobSpawnType;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.Mob;
@@ -37,7 +37,7 @@ public final class Bestiary {
      * @param armour whether it wears armour by depth; only mobs that show armour should
      * @param genus  a ZombieMod genus to dress it as (Genera), or null
      */
-    private record Pick(EntityType<?> type, int weight, boolean armour, Identifier genus) {
+    private record Pick(EntityType<?> type, int weight, boolean armour, ResourceLocation genus) {
         Pick(EntityType<?> type, int weight) {
             this(type, weight, HUMANOIDS.contains(type), null);
         }
@@ -60,7 +60,7 @@ public final class Bestiary {
     private record BossSpec(EntityType<?> type, String name, Item weapon, BossEvent.BossBarColor colour, double scale,
             double health, double damage, double speed, java.util.Set<String> powers, EntityType<?> minion,
             EntityType<?> follower, double followerScale, double followerHealth, double followerDamage,
-            Identifier genus, Identifier minionGenus, Identifier followerGenus) {
+            ResourceLocation genus, ResourceLocation minionGenus, ResourceLocation followerGenus) {
         BossSpec(EntityType<?> type, String name, Item weapon, BossEvent.BossBarColor colour, double scale) {
             this(type, name, weapon, colour, scale, 0, 0, 1, java.util.Set.of(), null, null, 1, 0, 0);
         }
@@ -179,7 +179,7 @@ public final class Bestiary {
         Item weapon = old.weapon();
         if (o.has("weapon")) {
             weapon = net.minecraft.core.registries.BuiltInRegistries.ITEM
-                    .getOptional(Identifier.tryParse(o.get("weapon").getAsString())).orElse(weapon);
+                    .getOptional(ResourceLocation.tryParse(o.get("weapon").getAsString())).orElse(weapon);
         }
         BossEvent.BossBarColor bar = old.colour();
         if (o.has("bar")) {
@@ -224,7 +224,7 @@ public final class Bestiary {
     }
 
     private static EntityType<?> entity(String id, String theme) {
-        EntityType<?> type = net.minecraft.core.registries.BuiltInRegistries.ENTITY_TYPE.getOptional(Identifier.tryParse(id)).orElse(null);
+        EntityType<?> type = net.minecraft.core.registries.BuiltInRegistries.ENTITY_TYPE.getOptional(ResourceLocation.tryParse(id)).orElse(null);
         if (type == null) {
             ThemeData.LOG.warn("CrawlSpace theme '{}': no entity called '{}'", theme, id);
         }
@@ -329,14 +329,14 @@ public final class Bestiary {
     }
 
     /** One of a theme's monsters, made and, if its entry names one, dressed as its ZombieMod genus. Not added. */
-    static Entity make(ServerLevel level, String theme, RandomSource random, EntitySpawnReason reason) {
+    static Entity make(ServerLevel level, String theme, RandomSource random, MobSpawnType reason) {
         Pick p = pick(theme, random);
         return make(level, p.type(), p.genus(), reason, "theme '" + theme + "'");
     }
 
     /** {@code type}, made and dressed as {@code genus} if there is one: before finalizeSpawn, as ZombieMod asks. */
-    static Entity make(ServerLevel level, EntityType<?> type, Identifier genus, EntitySpawnReason reason, String where) {
-        Entity e = type.create(level, reason);
+    static Entity make(ServerLevel level, EntityType<?> type, ResourceLocation genus, MobSpawnType reason, String where) {
+        Entity e = type.create(level);
         if (genus != null && e instanceof Mob mob) {
             Genera.apply(mob, genus, where);
         }
@@ -378,22 +378,22 @@ public final class Bestiary {
             if (follower && k > MAX_PACK) {
                 continue; // a strange boss's own pack stays small: three Wardlings are a fight, six are a wipe
             }
-            Entity e = boss ? make(level, spec.type(), spec.genus(), EntitySpawnReason.STRUCTURE, "theme '" + theme + "' boss")
-                    : follower ? make(level, spec.follower(), spec.followerGenus(), EntitySpawnReason.STRUCTURE, "theme '" + theme + "' boss")
-                    : make(level, theme, random, EntitySpawnReason.STRUCTURE);
+            Entity e = boss ? make(level, spec.type(), spec.genus(), MobSpawnType.STRUCTURE, "theme '" + theme + "' boss")
+                    : follower ? make(level, spec.follower(), spec.followerGenus(), MobSpawnType.STRUCTURE, "theme '" + theme + "' boss")
+                    : make(level, theme, random, MobSpawnType.STRUCTURE);
             if (!(e instanceof Mob mob)) {
                 continue;
             }
-            mob.snapTo(pos.getX() + 0.5, pos.getY(), pos.getZ() + 0.5, random.nextFloat() * 360f, 0f);
+            mob.moveTo(pos.getX() + 0.5, pos.getY(), pos.getZ() + 0.5, random.nextFloat() * 360f, 0f);
             if (boss || follower) {
                 // Ours alone: the direct call fires no spawn event, and the tag tells a mod that hooks it anyway.
                 mob.addTag(Powers.NOROLL);
-                mob.finalizeSpawn(level, level.getCurrentDifficultyAt(pos), EntitySpawnReason.STRUCTURE, null);
+                mob.finalizeSpawn(level, level.getCurrentDifficultyAt(pos), MobSpawnType.STRUCTURE, null);
             } else {
                 // A room's ordinary monsters go through NeoForge's spawn event, so another mod may make them its
                 // own (ZombieMod rolls a zombie type). One that comes back named is not made an elite on top.
                 net.neoforged.neoforge.event.EventHooks.finalizeMobSpawn(mob, level, level.getCurrentDifficultyAt(pos),
-                        EntitySpawnReason.STRUCTURE, null);
+                        MobSpawnType.STRUCTURE, null);
             }
             arm(mob, depth + (boss ? 2 : 0), random);
             if (boss) {
@@ -474,12 +474,12 @@ public final class Bestiary {
     static String summon(ServerLevel level, BlockPos pos, String theme, int index, int depth) {
         RandomSource random = level.getRandom();
         if (theme == null) {
-            Entity e = common("Crypt", random).create(level, EntitySpawnReason.COMMAND);
+            Entity e = common("Crypt", random).create(level);
             if (!(e instanceof Mob mob)) {
                 return null;
             }
-            mob.snapTo(pos.getX() + 0.5, pos.getY(), pos.getZ() + 0.5, 0, 0);
-            mob.finalizeSpawn(level, level.getCurrentDifficultyAt(pos), EntitySpawnReason.COMMAND, null);
+            mob.moveTo(pos.getX() + 0.5, pos.getY(), pos.getZ() + 0.5, 0, 0);
+            mob.finalizeSpawn(level, level.getCurrentDifficultyAt(pos), MobSpawnType.COMMAND, null);
             arm(mob, depth, random);
             Powers.elite(mob, depth, random);
             mob.addTag(KIN);
@@ -494,14 +494,14 @@ public final class Bestiary {
         }
         BossSpec spec = choices.get(index);
         for (int k = 0; k < (spec.follower() != null ? 4 : 1); k++) {
-            Entity e = k == 0 ? make(level, spec.type(), spec.genus(), EntitySpawnReason.COMMAND, "theme '" + theme + "' boss")
-                    : make(level, spec.follower(), spec.followerGenus(), EntitySpawnReason.COMMAND, "theme '" + theme + "' boss");
+            Entity e = k == 0 ? make(level, spec.type(), spec.genus(), MobSpawnType.COMMAND, "theme '" + theme + "' boss")
+                    : make(level, spec.follower(), spec.followerGenus(), MobSpawnType.COMMAND, "theme '" + theme + "' boss");
             if (!(e instanceof Mob mob)) {
                 continue;
             }
-            mob.snapTo(pos.getX() + 0.5 + (k == 0 ? 0 : random.nextInt(5) - 2), pos.getY(), pos.getZ() + 0.5 + (k == 0 ? 0 : random.nextInt(5) - 2), 0, 0);
+            mob.moveTo(pos.getX() + 0.5 + (k == 0 ? 0 : random.nextInt(5) - 2), pos.getY(), pos.getZ() + 0.5 + (k == 0 ? 0 : random.nextInt(5) - 2), 0, 0);
             mob.addTag(Powers.NOROLL);
-            mob.finalizeSpawn(level, level.getCurrentDifficultyAt(pos), EntitySpawnReason.COMMAND, null);
+            mob.finalizeSpawn(level, level.getCurrentDifficultyAt(pos), MobSpawnType.COMMAND, null);
             if (k == 0) {
                 crown(mob, spec, depth);
                 Bosses.track(level, mob, spec.colour());
@@ -575,13 +575,13 @@ public final class Bestiary {
         if (pos == null) {
             return;
         }
-        Entity e = make(level, theme, random, EntitySpawnReason.EVENT);
+        Entity e = make(level, theme, random, MobSpawnType.EVENT);
         if (!(e instanceof Mob mob)) {
             return;
         }
-        mob.snapTo(pos.getX() + 0.5, pos.getY(), pos.getZ() + 0.5, random.nextFloat() * 360f, 0f);
+        mob.moveTo(pos.getX() + 0.5, pos.getY(), pos.getZ() + 0.5, random.nextFloat() * 360f, 0f);
         mob.addTag(Powers.NOROLL);
-        mob.finalizeSpawn(level, level.getCurrentDifficultyAt(pos), EntitySpawnReason.EVENT, null);
+        mob.finalizeSpawn(level, level.getCurrentDifficultyAt(pos), MobSpawnType.EVENT, null);
         arm(mob, li + 2, random);
         Powers.elite(mob, Math.max(li, 3), random, 2);
         modify(mob, Attributes.SCALE, "hunter_scale", 0.35, AttributeModifier.Operation.ADD_MULTIPLIED_BASE);
@@ -621,12 +621,12 @@ public final class Bestiary {
             if (!level.getBlockState(p).isAir() || !level.getBlockState(p.above()).isAir() || level.getBlockState(p.below()).isAir()) {
                 continue;
             }
-            Entity e = make(level, theme, random, EntitySpawnReason.EVENT);
+            Entity e = make(level, theme, random, MobSpawnType.EVENT);
             if (!(e instanceof Mob mob)) {
                 continue;
             }
-            mob.snapTo(p.getX() + 0.5, p.getY(), p.getZ() + 0.5, random.nextFloat() * 360f, 0f);
-            net.neoforged.neoforge.event.EventHooks.finalizeMobSpawn(mob, level, level.getCurrentDifficultyAt(p), EntitySpawnReason.EVENT, null);
+            mob.moveTo(p.getX() + 0.5, p.getY(), p.getZ() + 0.5, random.nextFloat() * 360f, 0f);
+            net.neoforged.neoforge.event.EventHooks.finalizeMobSpawn(mob, level, level.getCurrentDifficultyAt(p), MobSpawnType.EVENT, null);
             arm(mob, li, random);
             mob.addTag(KIN);
             level.addFreshEntityWithPassengers(mob);
@@ -656,12 +656,12 @@ public final class Bestiary {
             if (!level.getBlockState(p).isAir() || !level.getBlockState(p.above()).isAir() || level.getBlockState(p.below()).isAir()) {
                 p = at;
             }
-            Entity e = make(level, theme, random, EntitySpawnReason.EVENT);
+            Entity e = make(level, theme, random, MobSpawnType.EVENT);
             if (!(e instanceof Mob mob)) {
                 continue;
             }
-            mob.snapTo(p.getX() + 0.5, p.getY(), p.getZ() + 0.5, random.nextFloat() * 360f, 0f);
-            net.neoforged.neoforge.event.EventHooks.finalizeMobSpawn(mob, level, level.getCurrentDifficultyAt(p), EntitySpawnReason.EVENT, null);
+            mob.moveTo(p.getX() + 0.5, p.getY(), p.getZ() + 0.5, random.nextFloat() * 360f, 0f);
+            net.neoforged.neoforge.event.EventHooks.finalizeMobSpawn(mob, level, level.getCurrentDifficultyAt(p), MobSpawnType.EVENT, null);
             arm(mob, li, random);
             if (random.nextDouble() < Powers.eliteChance(li) && Powers.elite(mob, li, random)) {
                 Powers.track(level, mob);
@@ -690,13 +690,13 @@ public final class Bestiary {
             if (!level.getBlockState(at).isAir() || level.getBlockState(at.below()).isAir()) {
                 continue;
             }
-            Entity e = type.create(level, EntitySpawnReason.EVENT);
+            Entity e = type.create(level);
             if (!(e instanceof Mob mob)) {
                 continue;
             }
-            mob.snapTo(at.getX() + 0.5, at.getY(), at.getZ() + 0.5, random.nextFloat() * 360f, 0f);
+            mob.moveTo(at.getX() + 0.5, at.getY(), at.getZ() + 0.5, random.nextFloat() * 360f, 0f);
             mob.addTag(Powers.NOROLL);
-            mob.finalizeSpawn(level, level.getCurrentDifficultyAt(at), EntitySpawnReason.EVENT, null);
+            mob.finalizeSpawn(level, level.getCurrentDifficultyAt(at), MobSpawnType.EVENT, null);
             mob.addTag(KIN);
             mob.addTag(Powers.SPAWN);
             level.addFreshEntity(mob);
@@ -716,12 +716,12 @@ public final class Bestiary {
             if (!level.getBlockState(at).isAir() || !level.getBlockState(at.above()).isAir() || level.getBlockState(at.below()).isAir()) {
                 continue;
             }
-            net.minecraft.world.entity.npc.wanderingtrader.WanderingTrader t = EntityType.WANDERING_TRADER.create(level, EntitySpawnReason.EVENT);
+            net.minecraft.world.entity.npc.WanderingTrader t = EntityType.WANDERING_TRADER.create(level);
             if (t == null) {
                 return false;
             }
-            t.snapTo(at.getX() + 0.5, at.getY(), at.getZ() + 0.5, random.nextFloat() * 360f, 0f);
-            t.finalizeSpawn(level, level.getCurrentDifficultyAt(at), EntitySpawnReason.EVENT, null);
+            t.moveTo(at.getX() + 0.5, at.getY(), at.getZ() + 0.5, random.nextFloat() * 360f, 0f);
+            t.finalizeSpawn(level, level.getCurrentDifficultyAt(at), MobSpawnType.EVENT, null);
             t.setDespawnDelay(3 * 60 * 20);
             t.setCustomName(Component.literal("the Stranger").withStyle(ChatFormatting.DARK_AQUA));
             t.addTag(KIN);
@@ -735,7 +735,7 @@ public final class Bestiary {
     /** A glint for the dungeon clock: one thing from the level's supplies, dropped at a player's feet. */
     static void glint(ServerLevel level, net.minecraft.server.level.ServerPlayer p, int li) {
         var table = level.getServer().reloadableRegistries().getLootTable(net.minecraft.resources.ResourceKey.create(
-                net.minecraft.core.registries.Registries.LOOT_TABLE, Identifier.fromNamespaceAndPath(CrawlSpace.MODID, "chests/tier" + Math.min(5, 1 + li / 2))));
+                net.minecraft.core.registries.Registries.LOOT_TABLE, ResourceLocation.fromNamespaceAndPath(CrawlSpace.MODID, "chests/tier" + Math.min(5, 1 + li / 2))));
         var params = new net.minecraft.world.level.storage.loot.LootParams.Builder(level)
                 .withParameter(net.minecraft.world.level.storage.loot.parameters.LootContextParams.ORIGIN, p.position())
                 .create(net.minecraft.world.level.storage.loot.parameters.LootContextParamSets.CHEST);
@@ -774,7 +774,7 @@ public final class Bestiary {
                 .map(Pick::armour).findFirst().orElse(HUMANOIDS.contains(t));
         // A ZombieMod genus is dressed already, most often its face as a player head: depth armour fills only
         // what it left empty, so a Harvester keeps its head and may still get a chestplate (Sable, 2026-10-24).
-        boolean genus = mob.getPersistentData().getString(Powers.GENUS_KEY).isPresent();
+        boolean genus = mob.getPersistentData().contains(Powers.GENUS_KEY);
         if (humanoid) {
             double chance = Math.min(0.9, 0.1 + 0.1 * depth);
             Item[] set = ARMOUR.get(Math.min(ARMOUR.size() - 1, depth / 2));
@@ -867,7 +867,7 @@ public final class Bestiary {
             String id, double amount, AttributeModifier.Operation op) {
         AttributeInstance inst = mob.getAttribute(attr);
         if (inst != null && amount != 0) {
-            inst.addPermanentModifier(new AttributeModifier(Identifier.fromNamespaceAndPath(CrawlSpace.MODID, id), amount, op));
+            inst.addPermanentModifier(new AttributeModifier(ResourceLocation.fromNamespaceAndPath(CrawlSpace.MODID, id), amount, op));
         }
     }
 

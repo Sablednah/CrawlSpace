@@ -19,7 +19,7 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.entity.Display;
-import net.minecraft.world.entity.EntitySpawnReason;
+import net.minecraft.world.entity.MobSpawnType;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.item.ItemStack;
@@ -101,7 +101,7 @@ public final class Seals {
 
     private static String sealId(ItemStack stack) {
         CustomData data = stack.get(DataComponents.CUSTOM_DATA);
-        return data == null ? null : data.copyTag().getStringOr(TAG, "").isEmpty() ? null : data.copyTag().getStringOr(TAG, "");
+        return data == null ? null : data.copyTag().getString(TAG).isEmpty() ? null : data.copyTag().getString(TAG);
     }
 
     /** A true lair's boss falls above the bottom: its level's seal. */
@@ -117,7 +117,7 @@ public final class Seals {
         if (li < 0 || li >= site.built().plan().levels().size() - 1 || !hasBoss(site, li)) {
             return;
         }
-        mob.spawnAtLocation(level, make(site, li));
+        mob.spawnAtLocation(make(site, li));
         for (ServerPlayer p : level.players()) {
             if (p.distanceToSqr(mob) < 32 * 32) {
                 Triggers.tell(p, "It drops a seal. The altar at the bottom of this dungeon wants it.");
@@ -220,17 +220,17 @@ public final class Seals {
 
     private static String tokenId(ItemStack stack) {
         CustomData data = stack.get(DataComponents.CUSTOM_DATA);
-        String id = data == null ? "" : data.copyTag().getStringOr("crawlspace_token", "");
+        String id = data == null ? "" : data.copyTag().getString("crawlspace_token");
         return id.isEmpty() ? null : id;
     }
 
     /** A set seal hangs over the altar, turning slowly. */
     private static void show(ServerLevel level, BlockPos altar, int index, ItemStack what) {
-        Display.ItemDisplay d = EntityType.ITEM_DISPLAY.create(level, EntitySpawnReason.EVENT);
+        Display.ItemDisplay d = EntityType.ITEM_DISPLAY.create(level);
         if (d != null) {
             double a = index * 1.2;
             d.getSlot(0).set(what.copyWithCount(1));
-            d.snapTo(altar.getX() + 0.5 + Math.cos(a) * 0.6, altar.getY() + 1.6, altar.getZ() + 0.5 + Math.sin(a) * 0.6, index * 40f, 0);
+            d.moveTo(altar.getX() + 0.5 + Math.cos(a) * 0.6, altar.getY() + 1.6, altar.getZ() + 0.5 + Math.sin(a) * 0.6, index * 40f, 0);
             d.addTag("crawlspace_seal_shown");
             level.addFreshEntity(d);
         }

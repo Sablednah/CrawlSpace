@@ -46,7 +46,7 @@ public final class DungeonStructure extends Structure {
         int x = cp.getMiddleBlockX();
         int z = cp.getMiddleBlockZ();
         int ground = ctx.chunkGenerator().getBaseHeight(x, z, Heightmap.Types.OCEAN_FLOOR_WG, ctx.heightAccessor(), ctx.randomState());
-        int minY = ctx.heightAccessor().getMinY();
+        int minY = ctx.heightAccessor().getMinBuildHeight();
         int minLevels = CrawlConfig.minLevels();
         // A cheap first refusal before any planning: not even the shallowest dungeon fits.
         if (ground - DungeonPlan.MIN_TOP - (minLevels - 1) * Planner.LEVEL_SPACING - 4 < minY + 6) {

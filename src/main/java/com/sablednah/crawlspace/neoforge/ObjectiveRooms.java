@@ -25,7 +25,7 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.entity.Entity;
-import net.minecraft.world.entity.EntitySpawnReason;
+import net.minecraft.world.entity.MobSpawnType;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.ai.attributes.Attributes;
@@ -202,10 +202,10 @@ public final class ObjectiveRooms {
                 state.fire(k.above(STARTED));
                 Mob shaman = foe(level, site, t, EntityType.EVOKER, "The Shaman", anchor.relative(net.minecraft.core.Direction.UP, 0), player, 1);
                 for (int g = 0; g < 2 && shaman != null; g++) {
-                    Entity e = EntityType.VINDICATOR.create(level, EntitySpawnReason.EVENT);
+                    Entity e = EntityType.VINDICATOR.create(level);
                     if (e instanceof Mob m) {
-                        m.snapTo(shaman.getX() + (g == 0 ? 1.5 : -1.5), shaman.getY(), shaman.getZ(), 0, 0);
-                        m.finalizeSpawn(level, level.getCurrentDifficultyAt(anchor), EntitySpawnReason.EVENT, null);
+                        m.moveTo(shaman.getX() + (g == 0 ? 1.5 : -1.5), shaman.getY(), shaman.getZ(), 0, 0);
+                        m.finalizeSpawn(level, level.getCurrentDifficultyAt(anchor), MobSpawnType.EVENT, null);
                         m.addTag(Bestiary.KIN);
                         m.setPersistenceRequired();
                         level.addFreshEntity(m);
@@ -288,7 +288,7 @@ public final class ObjectiveRooms {
 
     private static boolean flag(ItemStack stack, String key) {
         CustomData data = stack.get(DataComponents.CUSTOM_DATA);
-        return data != null && data.copyTag().getBooleanOr(key, false);
+        return data != null && data.copyTag().getBoolean(key);
     }
 
     /**
@@ -438,17 +438,17 @@ public final class ObjectiveRooms {
 
     private static String tag(ItemStack stack) {
         CustomData data = stack.get(DataComponents.CUSTOM_DATA);
-        return data != null && data.copyTag().getBooleanOr(RELIC, false) ? RELIC : null;
+        return data != null && data.copyTag().getBoolean(RELIC) ? RELIC : null;
     }
 
     private static Mob foe(ServerLevel level, Site site, Trigger t, EntityType<?> type, String name, BlockPos at, ServerPlayer player, double health) {
-        Entity e = type.create(level, EntitySpawnReason.EVENT);
+        Entity e = type.create(level);
         if (!(e instanceof Mob mob)) {
             return null;
         }
-        mob.snapTo(at.getX() + 0.5, at.getY(), at.getZ() + 0.5, 0, 0);
+        mob.moveTo(at.getX() + 0.5, at.getY(), at.getZ() + 0.5, 0, 0);
         mob.addTag(Powers.NOROLL);
-        mob.finalizeSpawn(level, level.getCurrentDifficultyAt(at), EntitySpawnReason.EVENT, null);
+        mob.finalizeSpawn(level, level.getCurrentDifficultyAt(at), MobSpawnType.EVENT, null);
         Powers.elite(mob, t.level() + 2, level.getRandom(), 1);
         var max = mob.getAttribute(Attributes.MAX_HEALTH);
         if (max != null) {
@@ -600,8 +600,7 @@ public final class ObjectiveRooms {
                 relic.set(DataComponents.CUSTOM_DATA, CustomData.of(tag));
                 // Fire-proof, like netherite: dropped in lava it floats there long enough to be seen to go in. An
                 // ordinary item burned up within a tick, before the once-a-second check could find it.
-                relic.set(DataComponents.DAMAGE_RESISTANT, new net.minecraft.world.item.component.DamageResistant(
-                        net.minecraft.tags.DamageTypeTags.IS_FIRE));
+                relic.set(DataComponents.FIRE_RESISTANT, net.minecraft.util.Unit.INSTANCE);
                 if (!player.getInventory().add(relic)) {
                     level.addFreshEntity(new ItemEntity(level, player.getX(), player.getY() + 0.5, player.getZ(), relic));
                 }
@@ -624,7 +623,7 @@ public final class ObjectiveRooms {
                     CrawlState.of(level).fire(BlockPos.of(Long.parseLong(tag.substring(OF.length()))).above(THIEF_DEAD));
                 }
             }
-            mob.spawnAtLocation(level, special(Items.HEART_OF_THE_SEA, "The Dragon's Eye", EYE));
+            mob.spawnAtLocation(special(Items.HEART_OF_THE_SEA, "The Dragon's Eye", EYE));
             for (ServerPlayer p : level.players()) {
                 if (p.distanceToSqr(mob) < 24 * 24) {
                     Triggers.tell(p, "The Eye-Thief drops the dragon's eye. Set it in the dragon's head.");
@@ -686,7 +685,7 @@ public final class ObjectiveRooms {
             state.fire(pos.above(BROKEN));
             level.setBlock(pos, Blocks.SMOOTH_QUARTZ.defaultBlockState(), 3);
             level.playSound(null, pos, SoundEvents.AMETHYST_BLOCK_BREAK, SoundSource.BLOCKS, 1.2f, 0.8f);
-            player.hurtServer(level, level.damageSources().magic(), 4f);
+            player.hurt(level.damageSources().magic(), 4f);
             // Each stone calls its guardians, from the level below, with knockback to drive you off the rim.
             int below = Math.min(t.level() + 1, site.built().plan().levels().size() - 1);
             Bestiary.band(level, site, below, standAt(level, pos.above()), 2, player, ObjectiveRooms::shove);
@@ -734,7 +733,7 @@ public final class ObjectiveRooms {
             level.setBlock(chest, Blocks.CHEST.defaultBlockState(), 3);
             net.minecraft.world.RandomizableContainer.setBlockEntityLootTable(level, level.getRandom(), chest,
                     net.minecraft.resources.ResourceKey.create(net.minecraft.core.registries.Registries.LOOT_TABLE,
-                            net.minecraft.resources.Identifier.fromNamespaceAndPath(CrawlSpace.MODID, "chests/tier" + Math.min(5, 3 + t.level() / 2))));
+                            net.minecraft.resources.ResourceLocation.fromNamespaceAndPath(CrawlSpace.MODID, "chests/tier" + Math.min(5, 3 + t.level() / 2))));
         }
         int tablets = 1 + level.getRandom().nextInt(3);
         for (int n = 0; n < tablets; n++) {
@@ -846,11 +845,11 @@ public final class ObjectiveRooms {
                     && com.sablednah.crawlspace.api.CrawlSpaceApi.perception().map(p -> p.recovers(player, t.level())).orElse(false);
             player.setDeltaMovement(net.minecraft.world.phys.Vec3.ZERO);
             player.resetFallDistance();
-            player.teleportTo(level, foot.getX() + 0.5, foot.getY(), foot.getZ() + 0.5, java.util.Set.of(), player.getYRot(), player.getXRot(), false);
+            player.teleportTo(level, foot.getX() + 0.5, foot.getY(), foot.getZ() + 0.5, player.getYRot(), player.getXRot());
             if (caught) {
                 Triggers.tell(player, "You catch the edge as you fall, and haul yourself back up.");
             } else {
-                player.hurtServer(level, level.damageSources().lava(), 6f);
+                player.hurt(level.damageSources().lava(), 6f);
                 player.setRemainingFireTicks(80);
                 level.playSound(null, foot, SoundEvents.LAVA_EXTINGUISH, SoundSource.PLAYERS, 1f, 0.8f);
                 Triggers.tell(player, "You plunge into the fire, and drag yourself out burning. The bridge will mend in a moment.");
@@ -869,7 +868,7 @@ public final class ObjectiveRooms {
         // and the entrance can be over a hundred blocks from a deep objective room. The teleport loads it anyway.
         int y = level.getChunk(x >> 4, z >> 4).getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x & 15, z & 15) + 1;
         level.sendParticles(ParticleTypes.REVERSE_PORTAL, player.getX(), player.getY() + 1, player.getZ(), 40, 0.3, 0.8, 0.3, 0.1);
-        player.teleportTo(level, x + 0.5, y, z + 0.5, java.util.Set.of(), 0f, 0f, false);
+        player.teleportTo(level, x + 0.5, y, z + 0.5, 0f, 0f);
         level.playSound(null, player.blockPosition(), SoundEvents.ENDERMAN_TELEPORT, SoundSource.PLAYERS, 1f, 0.8f);
         Triggers.tell(player, "Out, into the open air, by the dungeon's entrance.");
     }

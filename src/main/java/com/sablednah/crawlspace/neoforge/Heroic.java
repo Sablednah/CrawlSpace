@@ -6,7 +6,7 @@ import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.network.chat.Component;
-import net.minecraft.resources.Identifier;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
@@ -101,7 +101,7 @@ public final class Heroic {
         if (t.endsWith(":" + Tablets.Bane.TOUGH.name())) {
             var a = mob.getAttribute(Attributes.MAX_HEALTH);
             if (a != null) {
-                a.addOrReplacePermanentModifier(new AttributeModifier(Identifier.fromNamespaceAndPath(CrawlSpace.MODID, "heroic_tough"), 0.5,
+                a.addOrReplacePermanentModifier(new AttributeModifier(ResourceLocation.fromNamespaceAndPath(CrawlSpace.MODID, "heroic_tough"), 0.5,
                         AttributeModifier.Operation.ADD_MULTIPLIED_TOTAL));
                 mob.setHealth(mob.getMaxHealth());
             }
@@ -109,7 +109,7 @@ public final class Heroic {
         if (t.endsWith(":" + Tablets.Bane.FIERCE.name())) {
             var a = mob.getAttribute(Attributes.ATTACK_DAMAGE);
             if (a != null) {
-                a.addOrReplacePermanentModifier(new AttributeModifier(Identifier.fromNamespaceAndPath(CrawlSpace.MODID, "heroic_fierce"), 0.5,
+                a.addOrReplacePermanentModifier(new AttributeModifier(ResourceLocation.fromNamespaceAndPath(CrawlSpace.MODID, "heroic_fierce"), 0.5,
                         AttributeModifier.Operation.ADD_MULTIPLIED_TOTAL));
             }
         }
@@ -162,9 +162,9 @@ public final class Heroic {
     static void died(ServerLevel level, Mob mob) {
         finale(level, mob);
         if (mob.getTags().contains(Bestiary.KIN) && has(level, mob.blockPosition(), Tablets.Boon.GOLD)) {
-            mob.spawnAtLocation(level, new ItemStack(Items.GOLD_NUGGET, 2 + level.getRandom().nextInt(5)));
+            mob.spawnAtLocation(new ItemStack(Items.GOLD_NUGGET, 2 + level.getRandom().nextInt(5)));
             if (level.getRandom().nextFloat() < 0.2f) {
-                mob.spawnAtLocation(level, new ItemStack(Items.GOLD_INGOT));
+                mob.spawnAtLocation(new ItemStack(Items.GOLD_INGOT));
             }
         }
     }

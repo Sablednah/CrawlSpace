@@ -11,7 +11,7 @@ import com.sablednah.crawlspace.build.Part;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
-import net.minecraft.resources.Identifier;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.ai.attributes.AttributeInstance;
@@ -50,7 +50,7 @@ import net.neoforged.neoforge.event.level.PistonEvent;
  */
 public final class Protection {
 
-    private static final Identifier ID = Identifier.fromNamespaceAndPath(CrawlSpace.MODID, "dungeon_protection");
+    private static final ResourceLocation ID = ResourceLocation.fromNamespaceAndPath(CrawlSpace.MODID, "dungeon_protection");
     /** Multiplies the total by (1 - 1): no mining progress at all, so the client never predicts a break. */
     private static final AttributeModifier NO_MINING = new AttributeModifier(ID, -1.0,
             AttributeModifier.Operation.ADD_MULTIPLIED_TOTAL);

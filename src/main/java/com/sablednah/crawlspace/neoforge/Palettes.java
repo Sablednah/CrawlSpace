@@ -264,9 +264,9 @@ public final class Palettes {
                 Mix.of(Blocks.CHERRY_PLANKS, 1), Blocks.CHERRY_PLANKS, Blocks.CHERRY_DOOR,
                 Blocks.CALCITE, Blocks.CHERRY_STAIRS, Blocks.IRON_BARS, Blocks.CALCITE, Blocks.CHERRY_PLANKS));
         STYLES.put("pale", new Style(
-                Mix.of(Blocks.STONE_BRICKS, 50, Blocks.PALE_OAK_PLANKS, 25, Blocks.CRACKED_STONE_BRICKS, 25),
-                Mix.of(Blocks.PALE_OAK_PLANKS, 1), Blocks.PALE_MOSS_BLOCK, Blocks.PALE_OAK_DOOR,
-                Blocks.PALE_OAK_PLANKS, Blocks.STONE_BRICK_STAIRS, Blocks.IRON_BARS, Blocks.PALE_OAK_LOG, Blocks.PALE_OAK_PLANKS));
+                Mix.of(Blocks.STONE_BRICKS, 50, Blocks.BIRCH_PLANKS, 25, Blocks.CRACKED_STONE_BRICKS, 25),
+                Mix.of(Blocks.BIRCH_PLANKS, 1), Blocks.MOSS_BLOCK, Blocks.BIRCH_DOOR,
+                Blocks.BIRCH_PLANKS, Blocks.STONE_BRICK_STAIRS, Blocks.IRON_BARS, Blocks.BIRCH_LOG, Blocks.BIRCH_PLANKS));
     }
 
     static java.util.Set<String> styles() {
@@ -298,13 +298,13 @@ public final class Palettes {
             "Caverns", Blocks.POLISHED_BLACKSTONE_PRESSURE_PLATE,
             "Deep Halls", Blocks.POLISHED_BLACKSTONE_PRESSURE_PLATE);
 
-    /** What a theme's shelf skirting is made of (the 1.21.9 shelf). */
+    /** What a theme's shelf skirting is made of (1.21.1 has no shelf block, so the chiseled bookshelf). */
     private static final Map<String, Block> SHELVES = Map.of(
-            "Crypt", Blocks.SPRUCE_SHELF,
-            "Sunken Halls", Blocks.SPRUCE_SHELF,
-            "Old Mines", Blocks.OAK_SHELF,
-            "Caverns", Blocks.SPRUCE_SHELF,
-            "Deep Halls", Blocks.DARK_OAK_SHELF);
+            "Crypt", Blocks.CHISELED_BOOKSHELF,
+            "Sunken Halls", Blocks.CHISELED_BOOKSHELF,
+            "Old Mines", Blocks.CHISELED_BOOKSHELF,
+            "Caverns", Blocks.CHISELED_BOOKSHELF,
+            "Deep Halls", Blocks.CHISELED_BOOKSHELF);
 
     static {
         for (String theme : THEMES.keySet()) {
@@ -316,7 +316,7 @@ public final class Palettes {
             m.put("table_top", m.remove("plate"));
             m.put("trap_plate", Mix.of(PLATES.getOrDefault(theme, Blocks.STONE_PRESSURE_PLATE), 1));
             m.put("trap_wire", Mix.of(Blocks.TRIPWIRE, 1));
-            m.put("shelf", Mix.of(SHELVES.getOrDefault(theme, Blocks.SPRUCE_SHELF), 1));
+            m.put("shelf", Mix.of(SHELVES.getOrDefault(theme, Blocks.CHISELED_BOOKSHELF), 1));
             m.put("puzzle_void", Mix.of(Blocks.END_PORTAL, 1));
             m.put("puzzle_restart", Mix.of(Blocks.CRYING_OBSIDIAN, 1));
             m.put("puzzle_hidden", Mix.of(Blocks.BARRIER, 1));
@@ -407,7 +407,7 @@ public final class Palettes {
             String id = item.isJsonObject() ? item.getAsJsonObject().get("block").getAsString() : item.getAsString();
             int weight = item.isJsonObject() && item.getAsJsonObject().has("weight") ? item.getAsJsonObject().get("weight").getAsInt() : 1;
             java.util.Optional<Block> block = net.minecraft.core.registries.BuiltInRegistries.BLOCK
-                    .getOptional(net.minecraft.resources.Identifier.tryParse(id));
+                    .getOptional(net.minecraft.resources.ResourceLocation.tryParse(id));
             if (block.isEmpty()) {
                 ThemeData.LOG.warn("CrawlSpace {}: no block called '{}', so this role keeps its old blocks", where, id);
                 return null;
@@ -500,7 +500,7 @@ public final class Palettes {
                             net.minecraft.world.level.block.state.properties.DripstoneThickness.TIP);
             case BANNER -> with(b.apply("banner"), net.minecraft.world.level.block.WallBannerBlock.FACING, dir);
             case WALL_TORCH -> with(b.apply("torch"), net.minecraft.world.level.block.WallTorchBlock.FACING, dir);
-            case CHAIN -> Blocks.IRON_CHAIN.defaultBlockState();
+            case CHAIN -> Blocks.CHAIN.defaultBlockState();
             case BEAM -> with(b.apply("beam"), net.minecraft.world.level.block.RotatedPillarBlock.AXIS,
                     facing == 0 ? Direction.Axis.X : Direction.Axis.Z);
             case SUPPORT -> b.apply("support");
@@ -555,7 +555,7 @@ public final class Palettes {
             case PREVIEW_TREASURE -> Blocks.GILDED_BLACKSTONE.defaultBlockState();
             case PREVIEW_SHRINE -> Blocks.AMETHYST_BLOCK.defaultBlockState();
             case PREVIEW_PUZZLE -> Blocks.CHISELED_BOOKSHELF.defaultBlockState()
-                    .setValue(net.minecraft.world.level.block.ChiseledBookShelfBlock.FACING, dir);
+                    .setValue(net.minecraft.world.level.block.HorizontalDirectionalBlock.FACING, dir);
             case PREVIEW_GUARD -> Blocks.IRON_BLOCK.defaultBlockState();
             case PREVIEW_LAIR -> Blocks.POLISHED_BLACKSTONE.defaultBlockState();
             case PREVIEW_SKULL -> Blocks.WITHER_SKELETON_WALL_SKULL.defaultBlockState()

@@ -209,13 +209,13 @@ public final class Clock {
             }
             case CURSE -> {
                 who.addEffect(new MobEffectInstance(MobEffects.WEAKNESS, 60 * 20, 0));
-                who.addEffect(new MobEffectInstance(MobEffects.MINING_FATIGUE, 60 * 20, 0));
+                who.addEffect(new MobEffectInstance(MobEffects.DIG_SLOWDOWN, 60 * 20, 0));
                 level.sendParticles(ParticleTypes.SOUL, who.getX(), who.getY() + 1, who.getZ(), 20, 0.4, 0.6, 0.4, 0.02);
                 level.playSound(null, who.blockPosition(), SoundEvents.SOUL_ESCAPE.value(), SoundSource.AMBIENT, 1.5f, 0.6f);
                 Triggers.tell(who, "A voice in the stone: \"Trespasser.\" A curse settles on you.");
             }
             case KNIGHT -> {
-                who.addEffect(new MobEffectInstance(MobEffects.STRENGTH, 90 * 20, 0));
+                who.addEffect(new MobEffectInstance(MobEffects.DAMAGE_BOOST, 90 * 20, 0));
                 level.sendParticles(ParticleTypes.END_ROD, who.getX(), who.getY() + 1, who.getZ(), 16, 0.5, 0.8, 0.5, 0.01);
                 Triggers.tell(who, "A ghostly knight nods to you: \"Monsters near. Be ready.\"");
             }

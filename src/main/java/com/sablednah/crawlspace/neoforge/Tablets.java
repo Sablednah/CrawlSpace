@@ -78,7 +78,7 @@ public final class Tablets {
         if (data == null) {
             return null;
         }
-        String s = data.copyTag().getStringOr(TAG, "");
+        String s = data.copyTag().getString(TAG);
         return s.isEmpty() ? null : s;
     }
 }

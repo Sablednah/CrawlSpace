@@ -13,7 +13,7 @@ import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.network.chat.Component;
-import net.minecraft.resources.Identifier;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
@@ -23,7 +23,7 @@ import net.minecraft.world.damagesource.DamageTypes;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.Entity;
-import net.minecraft.world.entity.EntitySpawnReason;
+import net.minecraft.world.entity.MobSpawnType;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
@@ -149,7 +149,7 @@ public final class Powers {
 
     /** ...with exactly {@code count} affixes: a hunted level's hunter has two. */
     static boolean elite(Mob mob, int depth, RandomSource random, int count) {
-        boolean genus = mob.getPersistentData().getString(GENUS_KEY).isPresent();
+        boolean genus = mob.getPersistentData().contains(GENUS_KEY);
         if (mob.hasCustomName() && !genus) {
             return false;
         }
@@ -209,7 +209,7 @@ public final class Powers {
 
     /** Named only by its ZombieMod genus: not an elite, a sentry or anything else of ours yet. */
     static boolean genusOnly(Mob mob) {
-        return mob.getPersistentData().getString(GENUS_KEY).isPresent() && mob.getCustomName() != null
+        return mob.getPersistentData().contains(GENUS_KEY) && mob.getCustomName() != null
                 && !mob.getTags().contains(ELITE) && !mob.getTags().contains(Sentries.TAG);
     }
 
@@ -360,15 +360,15 @@ public final class Powers {
             return;
         }
         for (int k = 0; k < count && s.minions.size() < 8; k++) {
-            Entity e = Bestiary.make(level, type, minionGenus(mob), EntitySpawnReason.MOB_SUMMONED, "boss " + mob.getName().getString());
+            Entity e = Bestiary.make(level, type, minionGenus(mob), MobSpawnType.MOB_SUMMONED, "boss " + mob.getName().getString());
             if (!(e instanceof Mob minion)) {
                 return;
             }
             double a = mob.getRandom().nextDouble() * Math.PI * 2;
             double r = mob.getBbWidth() / 2 + 1;
-            minion.snapTo(mob.getX() + Math.cos(a) * r, mob.getY(), mob.getZ() + Math.sin(a) * r, mob.getRandom().nextFloat() * 360, 0);
+            minion.moveTo(mob.getX() + Math.cos(a) * r, mob.getY(), mob.getZ() + Math.sin(a) * r, mob.getRandom().nextFloat() * 360, 0);
             minion.addTag(NOROLL);
-            minion.finalizeSpawn(level, level.getCurrentDifficultyAt(minion.blockPosition()), EntitySpawnReason.MOB_SUMMONED, null);
+            minion.finalizeSpawn(level, level.getCurrentDifficultyAt(minion.blockPosition()), MobSpawnType.MOB_SUMMONED, null);
             minion.addTag(Bestiary.KIN);
             minion.addTag(SPAWN);
             if (mob.getTarget() != null) {
@@ -381,10 +381,10 @@ public final class Powers {
         level.playSound(null, mob.blockPosition(), SoundEvents.SILVERFISH_AMBIENT, SoundSource.HOSTILE, 1.2f, 0.5f);
     }
 
-    private static Identifier minionGenus(Mob mob) {
+    private static ResourceLocation minionGenus(Mob mob) {
         for (String t : mob.getTags()) {
             if (t.startsWith(MINION_GENUS)) {
-                return Identifier.tryParse(t.substring(MINION_GENUS.length()));
+                return ResourceLocation.tryParse(t.substring(MINION_GENUS.length()));
             }
         }
         return null;
@@ -394,7 +394,7 @@ public final class Powers {
         for (String t : mob.getTags()) {
             if (t.startsWith(MINION)) {
                 return net.minecraft.core.registries.BuiltInRegistries.ENTITY_TYPE
-                        .getOptional(Identifier.tryParse(t.substring(MINION.length()))).orElse(null);
+                        .getOptional(ResourceLocation.tryParse(t.substring(MINION.length()))).orElse(null);
             }
         }
         return null;
@@ -468,14 +468,14 @@ public final class Powers {
         if (tags.contains(Affix.SPLITTING.tag())) {
             int n = 2 + mob.getRandom().nextInt(2);
             for (int k = 0; k < n; k++) {
-                Entity c = mob.getType().create(level, EntitySpawnReason.MOB_SUMMONED);
+                Entity c = mob.getType().create(level);
                 if (!(c instanceof Mob copy)) {
                     break;
                 }
-                copy.snapTo(mob.getX() + (mob.getRandom().nextDouble() - 0.5), mob.getY(), mob.getZ() + (mob.getRandom().nextDouble() - 0.5),
+                copy.moveTo(mob.getX() + (mob.getRandom().nextDouble() - 0.5), mob.getY(), mob.getZ() + (mob.getRandom().nextDouble() - 0.5),
                         mob.getRandom().nextFloat() * 360, 0);
                 copy.addTag(NOROLL);
-                copy.finalizeSpawn(level, level.getCurrentDifficultyAt(copy.blockPosition()), EntitySpawnReason.MOB_SUMMONED, null);
+                copy.finalizeSpawn(level, level.getCurrentDifficultyAt(copy.blockPosition()), MobSpawnType.MOB_SUMMONED, null);
                 modify(copy, Attributes.SCALE, "split_scale", -0.4, AttributeModifier.Operation.ADD_MULTIPLIED_BASE);
                 modify(copy, Attributes.MAX_HEALTH, "split_health", -0.6, AttributeModifier.Operation.ADD_MULTIPLIED_BASE);
                 copy.setHealth(copy.getMaxHealth());
@@ -515,7 +515,7 @@ public final class Powers {
         }
         int tier = Math.min(5, 1 + depth / 2);
         var table = level.getServer().reloadableRegistries().getLootTable(net.minecraft.resources.ResourceKey.create(
-                net.minecraft.core.registries.Registries.LOOT_TABLE, Identifier.fromNamespaceAndPath(CrawlSpace.MODID, "chests/tier" + tier)));
+                net.minecraft.core.registries.Registries.LOOT_TABLE, ResourceLocation.fromNamespaceAndPath(CrawlSpace.MODID, "chests/tier" + tier)));
         var params = new net.minecraft.world.level.storage.loot.LootParams.Builder(level)
                 .withParameter(net.minecraft.world.level.storage.loot.parameters.LootContextParams.ORIGIN, mob.position())
                 .create(net.minecraft.world.level.storage.loot.parameters.LootContextParamSets.CHEST);
@@ -550,14 +550,14 @@ public final class Powers {
      * does not say which spawner asked.
      */
     public static void onSpawnPlacement(net.neoforged.neoforge.event.entity.living.MobSpawnEvent.SpawnPlacementCheck e) {
-        if (e.getSpawnType() == net.minecraft.world.entity.EntitySpawnReason.SPAWNER && CrawlConfig.spawnersIgnoreLight()
+        if (e.getSpawnType() == net.minecraft.world.entity.MobSpawnType.SPAWNER && CrawlConfig.spawnersIgnoreLight()
                 && Dungeons.at(e.getLevel().getLevel(), e.getPos()).isPresent()) {
             e.setResult(net.neoforged.neoforge.event.entity.living.MobSpawnEvent.SpawnPlacementCheck.Result.SUCCEED);
         }
     }
 
     public static void onSpawnPosition(net.neoforged.neoforge.event.entity.living.MobSpawnEvent.PositionCheck e) {
-        if (e.getSpawnType() == net.minecraft.world.entity.EntitySpawnReason.SPAWNER && e.getSpawner() != null
+        if (e.getSpawnType() == net.minecraft.world.entity.MobSpawnType.SPAWNER && e.getSpawner() != null
                 && CrawlConfig.spawnersIgnoreLight()
                 && Dungeons.at(e.getLevel().getLevel(), e.getEntity().blockPosition()).isPresent()) {
             e.setResult(e.getEntity().checkSpawnObstruction(e.getLevel())
@@ -589,7 +589,7 @@ public final class Powers {
             return;
         }
         net.minecraft.nbt.CompoundTag data = spawner.getPersistentData();
-        int made = data.getIntOr(SPAWNS_KEY, 0) + 1;
+        int made = data.getInt(SPAWNS_KEY) + 1;
         data.putInt(SPAWNS_KEY, made);
         spawner.setChanged();
         if (made >= cap) {
@@ -700,7 +700,7 @@ public final class Powers {
             int depth = (int) Math.max(0, tagged(mob, DEPTH));
             net.minecraft.world.RandomizableContainer.setBlockEntityLootTable(level, level.getRandom(), at,
                     net.minecraft.resources.ResourceKey.create(net.minecraft.core.registries.Registries.LOOT_TABLE,
-                            Identifier.fromNamespaceAndPath(CrawlSpace.MODID, "chests/tier" + Math.min(5, 2 + depth / 2))));
+                            ResourceLocation.fromNamespaceAndPath(CrawlSpace.MODID, "chests/tier" + Math.min(5, 2 + depth / 2))));
             level.sendParticles(ParticleTypes.TOTEM_OF_UNDYING, at.getX() + 0.5, at.getY() + 1, at.getZ() + 0.5, 30, 0.4, 0.6, 0.4, 0.2);
             level.playSound(null, at, SoundEvents.PLAYER_LEVELUP, SoundSource.BLOCKS, 1f, 1f);
             if (killer != null) {
@@ -713,13 +713,13 @@ public final class Powers {
     /** A numbered monster rising again where it fell, its number on its brow. */
     private static void rise(ServerLevel level, EntityType<?> type, long group, int n, double x, double y, double z, boolean strict,
             boolean paid, ServerPlayer killer) {
-        Entity e = type.create(level, EntitySpawnReason.MOB_SUMMONED);
+        Entity e = type.create(level);
         if (!(e instanceof Mob again)) {
             return;
         }
-        again.snapTo(x, y, z, 0, 0);
+        again.moveTo(x, y, z, 0, 0);
         again.addTag(NOROLL);
-        again.finalizeSpawn(level, level.getCurrentDifficultyAt(again.blockPosition()), EntitySpawnReason.MOB_SUMMONED, null);
+        again.finalizeSpawn(level, level.getCurrentDifficultyAt(again.blockPosition()), MobSpawnType.MOB_SUMMONED, null);
         number(again, net.minecraft.core.BlockPos.of(group), n, 0, strict);
         again.addTag(Bestiary.KIN);
         if (paid) {
@@ -735,7 +735,7 @@ public final class Powers {
 
     /** The blessings a solved puzzle can give: one, for six minutes. */
     private static final List<net.minecraft.core.Holder<net.minecraft.world.effect.MobEffect>> BLESSINGS = List.of(
-            MobEffects.STRENGTH, MobEffects.REGENERATION, MobEffects.HASTE, MobEffects.SPEED, MobEffects.RESISTANCE, MobEffects.JUMP_BOOST);
+            MobEffects.DAMAGE_BOOST, MobEffects.REGENERATION, MobEffects.DIG_SPEED, MobEffects.MOVEMENT_SPEED, MobEffects.DAMAGE_RESISTANCE, MobEffects.JUMP);
     private static final java.util.Set<String> BLESSED = new java.util.HashSet<>();
 
     /**
@@ -766,7 +766,7 @@ public final class Powers {
     static void modify(Mob mob, net.minecraft.core.Holder<net.minecraft.world.entity.ai.attributes.Attribute> attr, String id, double amount,
             AttributeModifier.Operation op) {
         AttributeInstance inst = mob.getAttribute(attr);
-        Identifier key = Identifier.fromNamespaceAndPath(CrawlSpace.MODID, id);
+        ResourceLocation key = ResourceLocation.fromNamespaceAndPath(CrawlSpace.MODID, id);
         if (inst != null && amount != 0 && !inst.hasModifier(key)) {
             inst.addPermanentModifier(new AttributeModifier(key, amount, op));
         }

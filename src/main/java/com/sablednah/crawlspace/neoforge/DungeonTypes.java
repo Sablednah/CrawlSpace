@@ -13,7 +13,7 @@ import com.sablednah.crawlspace.plan.Theme;
 
 import net.minecraft.core.Holder;
 import net.minecraft.core.registries.Registries;
-import net.minecraft.resources.Identifier;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.tags.TagKey;
 import net.minecraft.world.level.biome.Biome;
 
@@ -49,14 +49,14 @@ public final class DungeonTypes {
 
     /** One kind of dungeon, as read. Biomes are ids or tags; empty means anywhere. */
     public record Type(String id, String name, int weight, List<String> levels, String entrance, int maxLevels,
-            Set<Identifier> biomes, List<TagKey<Biome>> tags, boolean exclusive) {
+            Set<ResourceLocation> biomes, List<TagKey<Biome>> tags, boolean exclusive) {
 
         boolean anywhere() {
             return biomes.isEmpty() && tags.isEmpty();
         }
 
         boolean fits(Holder<Biome> biome) {
-            return anywhere() || biome.unwrapKey().map(k -> biomes.contains(k.identifier())).orElse(false)
+            return anywhere() || biome.unwrapKey().map(k -> biomes.contains(k.location())).orElse(false)
                     || tags.stream().anyMatch(biome::is);
         }
     }
@@ -152,14 +152,14 @@ public final class DungeonTypes {
             entrance = null;
         }
         int maxLevels = json.has("max_levels") ? Math.max(0, json.get("max_levels").getAsInt()) : base != null ? base.maxLevels() : 0;
-        Set<Identifier> biomes = base != null ? base.biomes() : Set.of();
+        Set<ResourceLocation> biomes = base != null ? base.biomes() : Set.of();
         List<TagKey<Biome>> tags = base != null ? base.tags() : List.of();
         if (json.has("biomes")) {
-            Set<Identifier> ids = new java.util.HashSet<>();
+            Set<ResourceLocation> ids = new java.util.HashSet<>();
             List<TagKey<Biome>> tl = new ArrayList<>();
             for (JsonElement e : json.getAsJsonArray("biomes")) {
                 String s = e.getAsString();
-                Identifier parsed = Identifier.tryParse(s.startsWith("#") ? s.substring(1) : s);
+                ResourceLocation parsed = ResourceLocation.tryParse(s.startsWith("#") ? s.substring(1) : s);
                 if (parsed == null) {
                     ThemeData.LOG.warn("CrawlSpace {}: '{}' is not a biome id or #tag", where, s);
                 } else if (s.startsWith("#")) {

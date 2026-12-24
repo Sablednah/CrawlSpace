@@ -18,7 +18,7 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.InteractionResult;
-import net.minecraft.world.entity.EntitySpawnReason;
+import net.minecraft.world.entity.MobSpawnType;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.item.ItemStack;
@@ -117,11 +117,11 @@ public final class Prisoners {
         for (BlockPos b : bars) {
             level.setBlock(b, Block.updateFromNeighbourShapes(level.getBlockState(b), level, b), 3);
         }
-        Mob prisoner = EntityType.VILLAGER.create(level, EntitySpawnReason.EVENT);
+        Mob prisoner = EntityType.VILLAGER.create(level);
         if (prisoner == null) {
             return;
         }
-        prisoner.snapTo(best.getX() + 0.5, best.getY(), best.getZ() + 0.5, 0, 0);
+        prisoner.moveTo(best.getX() + 0.5, best.getY(), best.getZ() + 0.5, 0, 0);
         prisoner.setNoAi(true);
         prisoner.setPersistenceRequired();
         prisoner.addTag(TAG);
@@ -220,13 +220,13 @@ public final class Prisoners {
                 .withStyle(ChatFormatting.AQUA));
         var loot = level.getServer().reloadableRegistries().getLootTable(net.minecraft.resources.ResourceKey.create(
                 net.minecraft.core.registries.Registries.LOOT_TABLE,
-                net.minecraft.resources.Identifier.fromNamespaceAndPath(CrawlSpace.MODID, "chests/tier" + Math.min(5, 1 + li / 2))));
+                net.minecraft.resources.ResourceLocation.fromNamespaceAndPath(CrawlSpace.MODID, "chests/tier" + Math.min(5, 1 + li / 2))));
         var params = new net.minecraft.world.level.storage.loot.LootParams.Builder(level)
                 .withParameter(net.minecraft.world.level.storage.loot.parameters.LootContextParams.ORIGIN, prisoner.position())
                 .create(net.minecraft.world.level.storage.loot.parameters.LootContextParamSets.CHEST);
         List<ItemStack> gifts = loot.getRandomItems(params);
         for (int k = 0; k < Math.min(3, gifts.size()); k++) {
-            prisoner.spawnAtLocation(level, gifts.get(k));
+            prisoner.spawnAtLocation(gifts.get(k));
         }
         prisoner.removeTag(TAG);
         Crumbles.later(level, 60, () -> {

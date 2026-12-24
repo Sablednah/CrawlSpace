@@ -4,7 +4,7 @@ import java.lang.reflect.Method;
 import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 
-import net.minecraft.resources.Identifier;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.Mob;
 
 /**
@@ -13,7 +13,7 @@ import net.minecraft.world.entity.Mob;
  * can hold Patients and Harvesters rather than whatever ZombieMod rolls.
  *
  * <p>Through {@code com.sablednah.zombiemod.api.ZombieModApi.applyGenus(Mob,
- * Identifier)}, found by name: its signature is ZombieMod's public contract and
+ * ResourceLocation)}, found by name: its signature is ZombieMod's public contract and
  * every type in it is vanilla, so there is no dependency to declare and no
  * class of theirs to load when ZombieMod is absent. It is called as soon as the
  * mob exists, before {@code finalizeSpawn} (ZombieMod's own spawn hook then
@@ -33,7 +33,7 @@ final class Genera {
     }
 
     /** Dresses {@code mob} as {@code genus}; false, with a warning naming {@code where}, if it could not. */
-    static boolean apply(Mob mob, Identifier genus, String where) {
+    static boolean apply(Mob mob, ResourceLocation genus, String where) {
         if (genus == null) {
             return false;
         }
@@ -60,7 +60,7 @@ final class Genera {
             if (net.neoforged.fml.ModList.get().isLoaded("zombiemod")) {
                 try {
                     apply = Class.forName("com.sablednah.zombiemod.api.ZombieModApi")
-                            .getMethod("applyGenus", Mob.class, Identifier.class);
+                            .getMethod("applyGenus", Mob.class, ResourceLocation.class);
                 } catch (ReflectiveOperationException | LinkageError e) {
                     ThemeData.LOG.warn("CrawlSpace: ZombieMod is installed but has no ZombieModApi.applyGenus ({}): "
                             + "genus entries spawn plain mobs", e.toString());
@@ -71,11 +71,11 @@ final class Genera {
     }
 
     /** "zombiemod:harvester" from a theme file, or null with a warning if it is not an id. */
-    static Identifier parse(com.google.gson.JsonObject o, String key, String where) {
+    static ResourceLocation parse(com.google.gson.JsonObject o, String key, String where) {
         if (o == null || !o.has(key)) {
             return null;
         }
-        Identifier id = Identifier.tryParse(o.get(key).getAsString());
+        ResourceLocation id = ResourceLocation.tryParse(o.get(key).getAsString());
         if (id == null) {
             ThemeData.LOG.warn("CrawlSpace {}: '{}' is not a genus id", where, o.get(key).getAsString());
         }

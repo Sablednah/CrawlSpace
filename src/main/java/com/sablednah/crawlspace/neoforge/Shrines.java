@@ -83,11 +83,11 @@ public final class Shrines {
                 player.addEffect(new MobEffectInstance(MobEffects.ABSORPTION, 120 * 20, 1));
             }
             case SWIFTNESS -> {
-                player.addEffect(new MobEffectInstance(MobEffects.SPEED, 180 * 20, 1));
-                player.addEffect(new MobEffectInstance(MobEffects.HASTE, 180 * 20, 0));
+                player.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SPEED, 180 * 20, 1));
+                player.addEffect(new MobEffectInstance(MobEffects.DIG_SPEED, 180 * 20, 0));
             }
             case WARDING -> {
-                player.addEffect(new MobEffectInstance(MobEffects.RESISTANCE, 180 * 20, 0));
+                player.addEffect(new MobEffectInstance(MobEffects.DAMAGE_RESISTANCE, 180 * 20, 0));
                 player.addEffect(new MobEffectInstance(MobEffects.FIRE_RESISTANCE, 180 * 20, 0));
             }
             case FORTUNE -> {
@@ -95,7 +95,7 @@ public final class Shrines {
                 Bestiary.glint(level, player, li);
             }
             case CURSED -> {
-                player.addEffect(new MobEffectInstance(MobEffects.NAUSEA, 10 * 20, 0));
+                player.addEffect(new MobEffectInstance(MobEffects.CONFUSION, 10 * 20, 0));
                 Bestiary.ambush(level, site, li, player);
             }
         }

@@ -33,7 +33,7 @@ public final class Decoys {
         var health = mob.getAttribute(Attributes.MAX_HEALTH);
         if (health != null) {
             health.addOrReplacePermanentModifier(new AttributeModifier(
-                    net.minecraft.resources.Identifier.fromNamespaceAndPath(CrawlSpace.MODID, "decoy_health"), -0.6,
+                    net.minecraft.resources.ResourceLocation.fromNamespaceAndPath(CrawlSpace.MODID, "decoy_health"), -0.6,
                     AttributeModifier.Operation.ADD_MULTIPLIED_TOTAL));
             mob.setHealth(mob.getMaxHealth());
         }
