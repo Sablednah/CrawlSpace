@@ -2032,6 +2032,7 @@ as in LegendQuest (its `docs/VERSIONS.md`). **Docs live on `main` only.**
 
 | Branch | Minecraft | NeoForge | Java | ModDevGradle |
 |---|---|---|---|---|
+| `mc1.21.1` | 1.21.1 | 21.1.251 | 21 | 2.0.141 |
 | `main` | 1.21.11 | 21.11.42 | 21 | 2.0.141 |
 | `mc26.1` | 26.1.2 | 26.1.2.95 | 25 | 2.0.141 |
 | `mc26.2` | 26.2 | 26.2.0.59 | 25 | 2.0.144 |
@@ -2062,10 +2063,25 @@ exactly the 256-chunk force-load limit. A smaller force-load just answers
 - **26.x renamed `Entity.getTags()` to `entityTags()`.** Main-branch code that
   touches tags needs that edit when it is carried forward.
 
+### 1.21.1 (2026-12-24)
+
+`mc1.21.1` (worktree `~/crawlspace-neo/mc1.21.1`), made from `main`, and
+`mc1.21.1-fabric` made from that. To carry a main commit over, cherry-pick it,
+then run `scripts/port26/fix1211.py`, which does the older names. By hand:
+- `CrawlState` goes through `SavedData.Factory` and `NbtOps` with the same
+  codec, so the saved file is the same as on later versions.
+- Displays are loaded from a plain tag (`body.load(tag)`).
+- The relic is `FIRE_RESISTANT`, which 1.21.2 replaced.
+
+Nothing is lost here that 1.20.1 loses: scale, `block_break_speed`, copper
+grates and tuff bricks are all in 1.21.1. Pale oak is birch, and shelves are
+chiseled bookshelves. A pack that names a shelf block gets a warning and the
+theme's old block.
+
 ### Fabric (2026-12-23)
 
-Five more branches, one per version, each off its NeoForge or Forge line:
-`mc1.21.11-fabric`, `mc26.1-fabric`, `mc26.2-fabric`, `mc26.3-fabric` and
+Six more branches, one per version, each off its NeoForge or Forge line:
+`mc1.21.1-fabric`, `mc1.21.11-fabric`, `mc26.1-fabric`, `mc26.2-fabric`, `mc26.3-fabric` and
 `mc1.20.1-fabric`. Fabric Loom with Mojang's names; Fabric API and Forge Config
 API Port are required. The worktrees are in `~/crawlspace-fabric`.
 
@@ -2082,12 +2098,18 @@ API Port are required. The worktrees are in `~/crawlspace-fabric`.
   things a handler or mixin does. With the mixins taken out, 28 of them fail.
   On 1.20.1 under WSL, put `scripts/wsl-stubs` first on PATH, or the server's
   hardware probe runs for ten minutes.
+- **Run it with an instance's own mods too**, but leave out any that a client
+  must have: SlashRails kicked the fake player, and seventeen checks failed for
+  that alone. With Lootr, the two mimic checks fail, because it takes the
+  chests over.
 - Mixins into lambdas name them by hand (`method_47123`, `method_17227`,
   `lambda$create$3`), so check those first on a new Minecraft version.
 - Vanilla-client rig on Vivo: `~/rig/crawlspace-fabric`.
   `chain.sh "mc26.3 26.3" ...` starts a server and an unmodded client per line,
   plays a lever, a door and two digs, and leaves pictures in `out/`. It uses
-  `:6`, 25587 and 25597, the same as the main rig, so one at a time. A 26.3
+  `:6`, 25587 and 25597, the same as the main rig, so one at a time.
+  `one.sh mc1.21.1-neo` does 1.21.1 with more (traps, events, bosses, and a
+  restart), and a folder with a `run.sh` starts as NeoForge. A 26.3
   server has its whitelist on by default.
 
 `gradlew` lost its executable bit coming in from the Windows drive. That is

@@ -50,8 +50,8 @@ Works on its own. With **LegendQuest**, traps stay hidden until your
 character's Wisdom spots them, and disarming is a Dexterity roll (dwarves are
 good at it). Other RPG mods can plug their own checks into `CrawlSpaceApi`.
 
-Minecraft 1.21.11, 26.1.2, 26.2 and 26.3 on NeoForge or Fabric, and 1.20.1 on
-Forge or Fabric. The Fabric jars end in `-fabric.jar` and need Fabric API and
+Minecraft 1.21.1, 1.21.11, 26.1.2, 26.2 and 26.3 on NeoForge or Fabric, and
+1.20.1 on Forge or Fabric. The Fabric jars end in `-fabric.jar` and need Fabric API and
 Forge Config API Port on the server. MIT licensed.
 
 ## Gallery
