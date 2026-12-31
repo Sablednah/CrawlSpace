@@ -75,17 +75,19 @@ import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.Vec3;
 
 /**
- * FABRIC LINE ONLY. A headless test of every hook the Fabric build has to make for itself, dormant unless
- * {@code -Dcrawlspace.selftest=true}. {@code ./gradlew runSelfTest} runs it on a production server with the jar that
- * ships: a mixin that misses, or hits a name that exists only in development, shows there and not in the unit tests.
+ * FABRIC LINE ONLY. A headless test of every hook the Fabric build has to make for itself.
+ * {@code ./gradlew runSelfTest} runs it on a production server with the jar that ships: a mixin that misses, or hits
+ * a name that exists only in development, shows there and not in the unit tests.
+ *
+ * <p><b>Never part of that jar.</b> It stops the server when it is done, and nothing we ship may be able to. It is a
+ * mod of its own, {@code crawlspace_selftest}, which only that task loads. Same package, so it still sees CrawlSpace's
+ * package-private parts: Fabric loads every mod with one class loader.</p>
  *
  * <p>Nothing here calls a handler or posts an event. Each check does what a player, a mob or a block would do,
  * through vanilla, and looks at the world afterwards; and each refusal has a partner showing that the same act goes
  * through where CrawlSpace has no say, so that a hook that refused everything would fail too.</p>
  */
 public final class SelfTest {
-
-    private static final String FLAG = "crawlspace.selftest";
 
     private record Step(String name, int timeout, BooleanSupplier done) {
     }
@@ -111,10 +113,8 @@ public final class SelfTest {
     private SelfTest() {
     }
 
+    /** The mod's entry point (src/selftest/resources/fabric.mod.json). */
     public static void register() {
-        if (!Boolean.getBoolean(FLAG)) {
-            return;
-        }
         SelfTest t = new SelfTest();
         ChunkEvent.Load.BUS.addListener(e -> t.newChunks.incrementAndGet());
         EntityJoinLevelEvent.BUS.addListener(e -> t.joins.incrementAndGet());
