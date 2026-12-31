@@ -2093,6 +2093,11 @@ API Port are required. The worktrees are in `~/crawlspace-fabric`.
   `scripts/port26/fixfabric.py src/main/java <main's CrawlSpace.java>`. It does
   the renames and names any listener the Fabric entry point lacks.
   `CrawlSpace.java` and `CrawlWorldgen.java` are the branch's own.
+- **The self-test never ships** (2026-12-31). It ends by stopping the server, so it is
+  a mod of its own, `crawlspace_selftest`, in `src/selftest`, built to
+  `build/selftest` and loaded only by `runSelfTest`. It was inside all six 1.3.0
+  Fabric jars, behind a flag. Before a release, look for `MinecraftServer.halt`
+  (`method_3747` in the 1.20.1 to 1.21.11 Fabric jars) with `javap -p -c`, not `strings`.
 - **`./gradlew runSelfTest` is the check to run after every port.** It starts a
   real server on the jar that ships, with a fake player, and tries about 70
   things a handler or mixin does. With the mixins taken out, 28 of them fail.
