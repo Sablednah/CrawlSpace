@@ -79,7 +79,28 @@ processResources {
     filesMatching('fabric.mod.json') { expand props }
 }
 
-// The self-test against the SHIPPED jar on a real Fabric server: ./gradlew runSelfTest
+// The self-test is a mod of its own, in src/selftest, and never in the jar that ships: it stops the server when it is
+// done, and nothing we ship may be able to (CurseForge has rejected a release for it). Kept out of build/libs, so that
+// no release picks it up.
+sourceSets {
+    selftest {
+        compileClasspath += sourceSets.main.compileClasspath + sourceSets.main.output
+    }
+}
+def selftestJar = tasks.register('selftestJar', Jar) {
+    from sourceSets.selftest.output
+    archiveFileName = 'crawlspace-selftest-dev.jar'
+    destinationDirectory = layout.buildDirectory.dir('selftest')
+}
+def remapSelftestJar = tasks.register('remapSelftestJar', net.fabricmc.loom.task.RemapJarTask) {
+    inputFile = selftestJar.flatMap { it.archiveFile }
+    classpath.from sourceSets.selftest.compileClasspath
+    addNestedDependencies = false
+    archiveFileName = 'crawlspace-selftest.jar'
+    destinationDirectory = layout.buildDirectory.dir('selftest')
+}
+
+// The self-test beside the SHIPPED jar on a real Fabric server: ./gradlew runSelfTest
 // A mixin target that exists only under development names passes runServer and fails here.
 tasks.register('runSelfTest', net.fabricmc.loom.task.prod.ServerProductionRunTask) {
     // -PselftestDir=... gives a second run at the same time its own world.
@@ -92,12 +113,12 @@ tasks.register('runSelfTest', net.fabricmc.loom.task.prod.ServerProductionRunTas
         new File(dir, 'eula.txt').text = 'eula=true\n'
         new File(dir, 'server.properties').text = "online-mode=false\nlevel-seed=crawlspace\nview-distance=6\nsimulation-distance=6\nspawn-protection=0\nmax-tick-time=-1\nserver-ip=127.0.0.1\n"
         project.copy {
-            from 'src/test/selftest-pack'
+            from 'src/selftest/pack'
             into new File(dir, 'world/datapacks/apocalypse')
         }
     }
     mods.from(configurations.prodRuntimeMods)
-    jvmArgs.add('-Dcrawlspace.selftest=true')
+    mods.from(remapSelftestJar)
     programArgs.addAll('--nogui', '--port', '0') // any free port, so two lines can be tested at once
 }
 

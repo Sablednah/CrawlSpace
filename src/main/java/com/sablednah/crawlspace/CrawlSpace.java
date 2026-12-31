@@ -130,6 +130,5 @@ public final class CrawlSpace implements ModInitializer {
         PistonEvent.Pre.BUS.addListener(com.sablednah.crawlspace.neoforge.Protection::onPiston);
         PlayerEvent.PlayerLoggedOutEvent.BUS.addListener(com.sablednah.crawlspace.neoforge.Protection::onLogout);
         ChunkEvent.Load.BUS.addListener(com.sablednah.crawlspace.neoforge.Restamp::onLoad);
-        com.sablednah.crawlspace.neoforge.SelfTest.register(); // does nothing without -Dcrawlspace.selftest=true
     }
 }

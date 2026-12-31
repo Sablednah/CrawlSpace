@@ -1,0 +1,15 @@
+{
+  "schemaVersion": 1,
+  "id": "crawlspace_selftest",
+  "version": "1",
+  "name": "CrawlSpace self-test",
+  "description": "Development only, never shipped: tests CrawlSpace on a real server, then stops it. See ./gradlew runSelfTest.",
+  "license": "MIT",
+  "environment": "server",
+  "entrypoints": {
+    "main": ["com.sablednah.crawlspace.neoforge.SelfTest::register"]
+  },
+  "depends": {
+    "crawlspace": "*"
+  }
+}
